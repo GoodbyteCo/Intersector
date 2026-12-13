@@ -106,6 +106,7 @@ export async function fetchPoster(slug: string, request = fetch): Promise<string
   }
   if (!response.ok) {
     await response.body?.cancel();
+    if (response.status !== 404) throw new ListError('Letterboxd poster request returned ' + response.status, 502);
     return null;
   }
   const data = await response.json();
