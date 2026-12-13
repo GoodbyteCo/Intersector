@@ -61,23 +61,22 @@ const examples = ['holopollock', 'director/miranda-july'];
 
       <form id="compare" novalidate autocomplete="off">
         <fieldset>
-          <legend class="sr-only">Find films on every Letterboxd list</legend>
-          <p id="formats">Enter 2–{maxLists} public Letterboxd links or usernames.</p>
+          <legend id="formats"><span class="sr-only">Find films on every list. </span>Enter 2–{maxLists} public Letterboxd links or usernames.</legend>
           <div id="lists">
             {examples.map((example, index) => (
               <div class="entry">
                 <label for={`list-${index + 1}`}>List {index + 1}</label>
                 <div class="field">
                   <input type="text" name="list" spellcheck="false" autocapitalize="none" autocorrect="off"
-                    maxlength="512" required placeholder={example} id={`list-${index + 1}`}
-                    aria-describedby={`formats error-${index + 1}`} />
+                    maxlength="512" required placeholder={`e.g. ${example}`} id={`list-${index + 1}`}
+                    aria-describedby={`error-${index + 1}`} />
                   <button type="button" class="clear" aria-label={`Clear list ${index + 1}`}>
                     <svg viewBox="0 0 24 24" aria-hidden="true">
                       <path d="m3.8 3.8 16.4 16.4M3.8 20.2 20.2 3.8" fill="none" stroke="currentColor" stroke-width="6.8"/>
                     </svg>
                   </button>
                 </div>
-                <p class="error" id={`error-${index + 1}`} role="alert"></p>
+                <p class="error" id={`error-${index + 1}`}></p>
               </div>
             ))}
           </div>
@@ -87,12 +86,12 @@ const examples = ['holopollock', 'director/miranda-july'];
           <img src="/mark.svg" width="60" height="40" alt="" />
           <span>Combine</span>
         </button>
-        <p id="progress"><span role="status"></span><span id="pages"></span></p>
         <noscript>Enable JavaScript to compare your lists.</noscript>
       </form>
+      <p id="progress"><span role="status"></span><span id="pages"></span></p>
 
-      <section id="results" aria-labelledby="result-title" hidden>
-        <h2 id="result-title" tabindex="-1"></h2>
+      <section id="results" aria-label="Comparison results" tabindex="-1" hidden>
+        <h2 id="result-title"></h2>
         <ul id="sources" role="list"></ul>
         <div class="actions">
           <button type="button" id="edit">
@@ -117,12 +116,12 @@ const examples = ['holopollock', 'director/miranda-july'];
       <img src="/mark.svg" width="48" height="32" alt="" />
       <h2 id="how-title">How it works</h2>
       <p>Enter 2–{maxLists} public Letterboxd lists. Use a full link, a boxd.it link or one of these shortcuts.</p>
-      <dl>
-        <div><dt>Watchlist</dt><dd>holopollock</dd></div>
-        <div><dt>Custom list</dt><dd>holopollock/queer-indie-films</dd></div>
-        <div><dt>Watched films</dt><dd>holopollock/films</dd></div>
-        <div><dt>Director</dt><dd>director/miranda-july</dd></div>
-      </dl>
+      <ul role="list" aria-label="Letterboxd shortcuts">
+        <li><p>Watchlist</p><strong>holopollock</strong></li>
+        <li><p>Custom list</p><strong>holopollock/queer-indie-films</strong></li>
+        <li><p>Watched films</p><strong>holopollock/films</strong></li>
+        <li><p>Director</p><strong>director/miranda-july</strong></li>
+      </ul>
       <p><strong>Combine</strong> keeps only films on every list, in the first list’s order. Download the CSV and use <strong>Import</strong> when creating a list on Letterboxd.</p>
     </dialog>
     <script src="../lib/app.ts"></script>

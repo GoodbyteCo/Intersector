@@ -13,7 +13,7 @@
 }
 
 * { box-sizing: border-box; }
-body, h1, h2, p, ul, ol, fieldset, dd { margin: 0; padding: 0; }
+body, h1, h2, p, ul, ol, fieldset, legend { margin: 0; padding: 0; }
 body { min-height: 100svh; overflow-x: clip; }
 [hidden] { display: none !important; }
 button, input { font: inherit; border: 0; color: inherit; border-radius: 0; padding: 0; }
@@ -21,7 +21,13 @@ button { background: none; cursor: pointer; touch-action: manipulation; }
 a { color: inherit; text-underline-offset: 3px; }
 button:focus-visible, a:focus-visible { outline: 3px solid #79cafa; outline-offset: 4px; }
 button, a { transition: color .16s, background-color .16s, transform .16s, border-color .16s, box-shadow .16s; }
-.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.sr-only, #compare[hidden] + #progress, #compare:has([aria-invalid=true]) + #progress {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
 main {
   container-type: inline-size;
   width: var(--size);
@@ -83,7 +89,7 @@ input {
   caret-color: #147ece;
   outline: 0;
 }
-input::placeholder { color: #606d7b; opacity: 1; }
+input::placeholder { color: #606d7b; opacity: 1; font-size: clamp(1rem, 6cqw, 1em); }
 input::selection { background-color: #91d5ff; }
 input:focus { text-overflow: clip; }
 .clear { width: max(50px, 10.6cqw); flex: none; display: grid; place-items: center; border-radius: 4px; }
@@ -158,16 +164,16 @@ dialog .clear { position: absolute; width: 44px; height: 44px; right: 12px; top:
 dialog .clear svg { width: 20px; }
 h2 { font-size: clamp(28px, 6.6cqw, 40px); line-height: 1.05; letter-spacing: -.04em; }
 dialog h2 { font-size: 32px; margin: 15px 0 10px; }
-dialog p, dt, #import { color: var(--muted); line-height: 1.5; }
-dialog dl { margin: 18px 0; font-size: .95rem; }
-dialog dl div { display: flex; gap: 8px; flex-wrap: wrap; justify-content: space-between; align-items: center; padding: 10px 0; border-block-start: 1px solid #374351; }
-dialog dd, strong { color: white; font-weight: 650; }
+dialog p, #import { color: var(--muted); line-height: 1.5; }
+dialog ul { margin: 18px 0; font-size: .95rem; list-style: none; }
+dialog li { display: flex; gap: 8px; flex-wrap: wrap; justify-content: space-between; align-items: center; padding: 10px 0; border-block-start: 1px solid #374351; }
+strong { color: white; font-weight: 650; }
 
 main:has(#results:not([hidden])) { padding-top: clamp(28px, 6svh, 80px); }
 main:has(#results:not([hidden])) header { min-height: 33cqw; padding-top: 12.8cqw; }
 main:has(#results:not([hidden])) h1 { font-size: 7.8cqw; }
 main:has(#results:not([hidden])) #circles { width: 94%; }
-#result-title:focus { outline: none; }
+#results:focus { outline: none; }
 #sources { margin: 16px auto 28px; list-style: none; color: #dae4ef; }
 #sources li { line-height: 1.45; margin: 4px auto; overflow-wrap: anywhere; }
 #sources a { font-weight: 550; }
