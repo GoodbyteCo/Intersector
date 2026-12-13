@@ -31,34 +31,38 @@ const examples = ['holopollock', 'director/miranda-july'];
       <form id="compare" novalidate autocomplete="off">
         <fieldset>
           <legend class="sr-only">Find films on every Letterboxd list</legend>
+          <p id="formats">Enter 2–{maxLists} public Letterboxd links or usernames.</p>
           <div id="lists">
             {examples.map((example, index) => (
-              <div class="field">
-                <input type="text" name="list" spellcheck="false" autocapitalize="none" autocorrect="off"
-                  maxlength="512" required placeholder={example}
-                  aria-label={`List ${index + 1}`} aria-describedby="formats" />
-                <button type="button" class="clear" aria-label={`Clear list ${index + 1}`}>
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="m3.8 3.8 16.4 16.4M3.8 20.2 20.2 3.8" fill="none" stroke="currentColor" stroke-width="6.8"/>
-                  </svg>
-                </button>
+              <div class="entry">
+                <label for={`list-${index + 1}`}>List {index + 1}</label>
+                <div class="field">
+                  <input type="text" name="list" spellcheck="false" autocapitalize="none" autocorrect="off"
+                    maxlength="512" required placeholder={example} id={`list-${index + 1}`}
+                    aria-describedby={`formats error-${index + 1}`} />
+                  <button type="button" class="clear" aria-label={`Clear list ${index + 1}`}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="m3.8 3.8 16.4 16.4M3.8 20.2 20.2 3.8" fill="none" stroke="currentColor" stroke-width="6.8"/>
+                    </svg>
+                  </button>
+                </div>
+                <p class="error" id={`error-${index + 1}`} role="alert"></p>
               </div>
             ))}
           </div>
           <button id="add" type="button">+ add another list</button>
         </fieldset>
-        <p id="error" role="alert" hidden></p>
         <button class="combine" type="submit">
           <img src="/mark.svg" width="60" height="40" alt="" />
           <span>Combine</span>
         </button>
-        <p id="progress" role="status" hidden></p>
+        <p id="progress"><span role="status"></span><span id="pages"></span></p>
         <noscript>Enable JavaScript to compare your lists.</noscript>
       </form>
 
       <section id="results" aria-labelledby="result-title" hidden>
         <h2 id="result-title" tabindex="-1"></h2>
-        <ul id="sources"></ul>
+        <ul id="sources" role="list"></ul>
         <div class="actions">
           <button type="button" id="edit">
             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M17 10H3m6-6-6 6 6 6"/></svg>
@@ -70,7 +74,7 @@ const examples = ['holopollock', 'director/miranda-july'];
           </button>
         </div>
         <p id="import">Import the CSV into a <a href="https://letterboxd.com/list/new/" target="_blank" rel="noopener noreferrer">new Letterboxd list</a></p>
-        <ol id="matches"></ol>
+        <ol id="matches" role="list"></ol>
         <button type="button" id="more">Show more films</button>
       </section>
     </main>
@@ -81,7 +85,7 @@ const examples = ['holopollock', 'director/miranda-july'];
       </button></form>
       <img src="/mark.svg" width="48" height="32" alt="" />
       <h2 id="how-title">How it works</h2>
-      <p id="formats">Enter two to {maxLists} public Letterboxd lists. Use a full link, a boxd.it link or one of these shortcuts.</p>
+      <p>Enter 2–{maxLists} public Letterboxd lists. Use a full link, a boxd.it link or one of these shortcuts.</p>
       <dl>
         <div><dt>Watchlist</dt><dd>holopollock</dd></div>
         <div><dt>Custom list</dt><dd>holopollock/queer-indie-films</dd></div>
