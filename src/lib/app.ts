@@ -49,6 +49,7 @@ add.addEventListener('click', () => {
   const field = lists.firstElementChild!.cloneNode(true) as HTMLElement;
   const input = field.querySelector('input')!;
   input.value = '';
+  input.placeholder = 'username/list-name';
   lists.append(field);
   labelFields();
   input.focus();

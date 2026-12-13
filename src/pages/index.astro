@@ -32,10 +32,10 @@ const examples = ['holopollock', 'director/miranda-july'];
         <fieldset>
           <legend class="sr-only">Find films on every Letterboxd list</legend>
           <div id="lists">
-            {examples.map((value, index) => (
+            {examples.map((example, index) => (
               <div class="field">
                 <input type="text" name="list" spellcheck="false" autocapitalize="none" autocorrect="off"
-                  maxlength="512" required placeholder="username/list-name" value={value}
+                  maxlength="512" required placeholder={example}
                   aria-label={`List ${index + 1}`} aria-describedby="formats" />
                 <button type="button" class="clear" aria-label={`Clear list ${index + 1}`}>
                   <svg viewBox="0 0 24 24" aria-hidden="true">
