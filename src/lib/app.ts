@@ -4,9 +4,9 @@ const form = document.querySelector<HTMLFormElement>('#compare')!;
 const fields = form.querySelector('fieldset')!;
 const lists = document.querySelector('#lists')!;
 const add = document.querySelector<HTMLButtonElement>('#add')!;
-const combine = form.querySelector('.combine span')!;
-const error = document.querySelector<HTMLElement>('#error')!;
-const progress = document.querySelector<HTMLElement>('#progress')!;
+const combine = form.querySelector<HTMLButtonElement>('.combine')!;
+const status = form.querySelector('[role="status"]')!;
+const pageCount = form.querySelector('#pages')!;
 const results = document.querySelector<HTMLElement>('#results')!;
 const title = document.querySelector<HTMLElement>('#result-title')!;
 const sources = document.querySelector('#sources')!;
@@ -22,51 +22,65 @@ help.addEventListener('click', event => {
 });
 
 const inputs = () => Array.from(lists.querySelectorAll('input'));
-function resetError() {
-  error.hidden = true;
-  inputs().forEach(input => input.removeAttribute('aria-invalid'));
+const errorFor = (input: HTMLInputElement) => input.closest('.entry')!.querySelector('.error')!;
+function resetError(input: HTMLInputElement) {
+  input.removeAttribute('aria-invalid');
+  errorFor(input).textContent = '';
+}
+function focusList(input: HTMLInputElement) {
+  input.focus();
+  input.closest('.entry')!.scrollIntoView({ block: 'nearest' });
 }
 function invalid(input: HTMLInputElement, message: string) {
   input.setAttribute('aria-invalid', 'true');
-  error.textContent = message;
-  error.hidden = false;
-  input.focus();
+  errorFor(input).textContent = message;
+  focusList(input);
 }
 
 function labelFields() {
   const all = inputs();
   add.hidden = all.length === maxLists;
   all.forEach((input, i) => {
-    input.setAttribute('aria-label', 'List ' + (i + 1));
+    const label = input.closest('.entry')!.querySelector('label')!;
+    const error = errorFor(input);
+    label.textContent = 'List ' + (i + 1);
+    label.htmlFor = input.id = 'list-' + (i + 1);
+    error.id = 'error-' + (i + 1);
+    input.setAttribute('aria-describedby', 'formats ' + error.id);
     const action = all.length > 2 ? 'Remove' : 'Clear';
     input.nextElementSibling!.setAttribute('aria-label', action + ' list ' + (i + 1));
   });
 }
-form.addEventListener('input', resetError);
+lists.addEventListener('input', event => {
+  resetError(event.target as HTMLInputElement);
+  status.textContent = '';
+});
 add.addEventListener('click', () => {
   if (inputs().length >= maxLists) return;
-  resetError();
+  status.textContent = '';
   const field = lists.firstElementChild!.cloneNode(true) as HTMLElement;
   const input = field.querySelector('input')!;
+  resetError(input);
   input.value = '';
   input.placeholder = 'username/list-name';
   lists.append(field);
   labelFields();
-  input.focus();
+  focusList(input);
 });
 lists.addEventListener('click', event => {
   const button = (event.target as Element).closest('button');
   if (!button) return;
-  resetError();
+  status.textContent = '';
   const input = button.previousElementSibling as HTMLInputElement;
   const all = inputs();
   if (all.length > 2) {
-    button.parentElement!.remove();
+    button.closest('.entry')!.remove();
     labelFields();
-    (all[all.indexOf(input) + 1] || all[all.length - 2]).focus();
+    focusList(all[all.indexOf(input) + 1] || all[all.length - 2]);
   } else {
+    resetError(input);
     input.value = '';
-    input.focus();
+    focusList(input);
   }
 });
 
@@ -88,9 +102,11 @@ async function readList(source: string, signal: AbortSignal, report: (count: num
 }
 
 function setBusy(busy: boolean) {
+  combine.querySelector('span')!.textContent = busy ? 'Cancel' : 'Combine';
+  // Move focus before disabling the list that submitted the form.
+  if (busy) combine.focus();
   fields.disabled = busy;
-  progress.hidden = !busy;
-  combine.textContent = busy ? 'Cancel' : 'Combine';
+  pageCount.textContent = '';
 }
 
 let active: AbortController | undefined;
@@ -98,22 +114,26 @@ form.addEventListener('submit', async event => {
   event.preventDefault();
   if (active) {
     active.abort();
+    status.textContent = 'Comparison cancelled.';
     return;
   }
-  resetError();
+  status.textContent = '';
   const all = inputs();
+  all.forEach(resetError);
   const urls: string[] = [];
   for (const input of all) {
     const url = listURL(input.value);
-    if (!url) return invalid(input, 'Enter a username, username/list-name or public Letterboxd link.');
+    if (!url) return invalid(input, input.value.trim()
+      ? 'Use a username, username/list-name or public Letterboxd link.'
+      : 'Enter a username or list link.');
     urls.push(url);
   }
 
   const controller = new AbortController();
   active = controller;
   setBusy(true);
-  progress.textContent = 'Reading lists…';
-  const totals = urls.map(() => ({ count: 0, pages: 1 }));
+  status.textContent = 'Reading lists…';
+  const totals = new Map(urls.map(url => [url, { count: 0, pages: 1 }]));
   const jobs = new Map<string, Promise<Source>>();
   let failed: HTMLInputElement | undefined;
   try {
@@ -121,10 +141,11 @@ form.addEventListener('submit', async event => {
       const cached = jobs.get(url);
       if (cached) return cached;
       const job = readList(url, controller.signal, (count, pages) => {
-        totals[index] = { count, pages };
-        const done = totals.reduce((sum, item) => sum + item.count, 0);
-        const total = totals.reduce((sum, item) => sum + item.pages, 0);
-        progress.textContent = 'Reading lists… ' + done + ' of ' + total + ' pages';
+        totals.set(url, { count, pages });
+        const counts = Array.from(totals.values());
+        const done = counts.reduce((sum, item) => sum + item.count, 0);
+        const total = counts.reduce((sum, item) => sum + item.pages, 0);
+        pageCount.textContent = ' ' + done + ' of ' + total + ' pages';
       }).catch(cause => {
         failed ??= all[index];
         throw cause;
@@ -133,6 +154,7 @@ form.addEventListener('submit', async event => {
       return job;
     }));
     if (!controller.signal.aborted) {
+      status.textContent = '';
       const names = loaded.map((list, i) =>
         urls[i].startsWith('https://boxd.it/') ? list.source : all[i].value);
       filename = csvFilename(names);
@@ -141,6 +163,7 @@ form.addEventListener('submit', async event => {
   } catch (cause) {
     if (!controller.signal.aborted) {
       controller.abort();
+      status.textContent = '';
       fields.disabled = false;
       const message = cause instanceof Error && cause.constructor === Error
         ? cause.message : 'Could not load the lists. Check your connection and try again.';
@@ -211,15 +234,14 @@ function showResults(loaded: Source[]) {
   addMatches();
   form.hidden = true;
   results.hidden = false;
-  title.focus({ preventScroll: true });
   window.scrollTo(0, 0);
+  title.focus();
 }
 
 document.querySelector('#edit')!.addEventListener('click', () => {
   results.hidden = true;
   form.hidden = false;
-  form.querySelector('button[type="submit"]')!.scrollIntoView({ block: 'nearest' });
-  inputs()[0].focus({ preventScroll: true });
+  focusList(inputs()[0]);
 });
 
 download.addEventListener('click', () => {

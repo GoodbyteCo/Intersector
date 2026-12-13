@@ -7,7 +7,7 @@
   -webkit-font-smoothing: antialiased;
   --paper: #f3f3f4;
   --muted: #b3c0cf;
-  --outline: #536275;
+  --outline: #697d93;
   --ink: #191e24;
   --size: min(100vw - 44px, clamp(510px, min(41vw, 66svh), 740px));
 }
@@ -26,7 +26,7 @@ main {
   container-type: inline-size;
   width: var(--size);
   margin: 0 auto;
-  padding-block: max(40px, (100svh - var(--size) * .97) * .36) 50px;
+  padding-block: max(40px, (100svh - var(--size) * 1.1) * .36) 50px;
   text-align: center;
 }
 header {
@@ -35,7 +35,7 @@ header {
   display: grid;
   justify-items: center;
   align-items: start;
-  height: 45.7cqw;
+  min-height: 45.7cqw;
   padding-top: 21.1cqw;
 }
 #circles {
@@ -57,43 +57,48 @@ h1 {
 }
 #compare, #results { position: relative; }
 fieldset { min-width: 0; border: none; }
-#lists { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4.3cqw; }
+#formats { margin-bottom: 1.25rem; font-size: 1.125rem; line-height: 1.4; font-weight: 600; }
+#lists { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.125rem; text-align: left; }
+.entry { scroll-margin-block: 12px; }
+.entry label { display: inline-block; font-weight: 700; margin-bottom: .6rem; }
 .field {
   display: flex;
   background: var(--paper);
   color: var(--ink);
   border-radius: max(4px, .6cqw);
-  height: max(52px, 10.45cqw);
+  min-height: max(52px, 10.45cqw);
   transition: box-shadow .16s;
 }
-.field:focus-within { box-shadow: 0 0 0 3px var(--ink), 0 0 0 6px #84cfff; }
-.field:has([aria-invalid=true]) { box-shadow: 0 0 0 3px #ff9d82; }
+.field:has(input:focus) { outline: 3px solid #84cfff; outline-offset: 4px; }
+.field:has([aria-invalid=true]) { box-shadow: 0 0 0 2px #ff9d82; }
 input {
   background: none;
   min-width: 0;
   flex: 1;
   padding-left: max(16px, 4.05cqw);
-  font-size: max(21px, 5.05cqw);
+  font-size: max(1.3125rem, 5.05cqw);
   letter-spacing: -.044em;
   font-weight: 815;
   text-overflow: ellipsis;
   caret-color: #147ece;
   outline: 0;
 }
-input::placeholder { color: #808995; opacity: 1; }
+input::placeholder { color: #606d7b; opacity: 1; }
 input::selection { background-color: #91d5ff; }
 input:focus { text-overflow: clip; }
 .clear { width: max(50px, 10.6cqw); flex: none; display: grid; place-items: center; border-radius: 4px; }
 .clear svg { width: max(19px, 3.45cqw); height: auto; }
 .clear:hover { color: #587285; transform: scale(1.08); }
-.clear:focus-visible { outline-offset: -5px; outline-color: #2784bf; }
-#lists:has(.field:only-child) .clear, #lists:not(:has(.field:nth-child(3))) input:placeholder-shown + .clear { visibility: hidden; }
+.clear:focus-visible { outline-offset: -5px; }
+.field .clear:focus-visible { outline-color: #176da6; }
+#lists:not(:has(.entry:nth-child(3))) input:placeholder-shown + .clear { display: none; }
+input:placeholder-shown { padding-right: 12px; }
 #add {
   display: block;
   margin: max(12px, 4.3cqw) auto max(18px, 4.15cqw);
   padding: 0 9px;
   min-height: max(44px, 7.1cqw);
-  font-size: max(16px, 2.85cqw);
+  font-size: max(1rem, 2.85cqw);
   font-weight: 800;
   letter-spacing: -.035em;
 }
@@ -103,7 +108,7 @@ input:focus { text-overflow: clip; }
   align-items: center;
   justify-content: center;
   gap: max(15px, 4.4cqw);
-  height: max(56px, 10.4cqw);
+  min-height: max(56px, 10.4cqw);
   min-width: max(212px, 49.6cqw);
   border: clamp(2px, .45cqw, 3.5px) solid var(--outline);
   border-radius: max(5px, .78cqw);
@@ -123,8 +128,9 @@ input:focus { text-overflow: clip; }
 #compare:has([disabled]) .combine img { animation: pulse .85s ease-in-out alternate infinite; }
 #compare:has(#add[hidden]) .combine { margin-top: 7cqw; }
 @keyframes pulse { to { transform: scale(.8); opacity: .52; } }
-#progress, #error { max-width: 42ch; font-size: 1rem; line-height: 1.4; margin: 1.25rem auto 0; color: var(--muted); }
-#error { margin: 0 auto 1.6rem; color: #ffb195; }
+#progress { line-height: 1.4; color: var(--muted); }
+#progress:has(span:not(:empty)) { margin-top: 1.25rem; }
+.error:not(:empty) { margin-top: .75rem; color: #ffb195; line-height: 1.4; }
 #help {
   position: absolute;
   right: clamp(10px, 2vw, 32px);
@@ -138,6 +144,7 @@ input:focus { text-overflow: clip; }
   z-index: 2;
 }
 dialog {
+  overflow-wrap: anywhere;
   background: #222a34;
   color: var(--paper);
   border: 1px solid #435262;
@@ -157,13 +164,13 @@ dialog dl div { display: flex; gap: 8px; flex-wrap: wrap; justify-content: space
 dialog dd, strong { color: white; font-weight: 650; }
 
 main:has(#results:not([hidden])) { padding-top: clamp(28px, 6svh, 80px); }
-main:has(#results:not([hidden])) header { height: 33cqw; padding-top: 12.8cqw; }
+main:has(#results:not([hidden])) header { min-height: 33cqw; padding-top: 12.8cqw; }
 main:has(#results:not([hidden])) h1 { font-size: 7.8cqw; }
 main:has(#results:not([hidden])) #circles { width: 94%; }
 #result-title:focus { outline: none; }
 #sources { margin: 16px auto 28px; list-style: none; color: #dae4ef; }
 #sources li { line-height: 1.45; margin: 4px auto; overflow-wrap: anywhere; }
-#sources a { text-decoration: none; font-weight: 550; }
+#sources a { font-weight: 550; }
 #sources span { color: var(--muted); white-space: nowrap; }
 .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
 .actions button, #more {
@@ -203,16 +210,21 @@ main:has(#results:not([hidden])) #circles { width: 94%; }
 #matches small { display: block; margin-top: 4px; color: var(--muted); font-size: .97rem; font-weight: 500; }
 
 @media (max-width: 560px) {
-  main { padding-top: max(62px, (100svh - 430px) * .39); }
-  header { height: max(200px, 47cqw); padding-top: max(88px, 21cqw); }
+  main { padding-top: max(62px, (100svh - 580px) * .39); }
+  header { min-height: max(200px, 47cqw); padding-top: max(88px, 21cqw); }
   #circles { width: max(550px, 130cqw); }
   h1 { font-size: max(50px, 11cqw); }
-  #lists { gap: 18px; }
+  #formats { font-size: 1rem; }
   main:has(#results:not([hidden])) { padding-top: 54px; }
-  main:has(#results:not([hidden])) header { height: 140px; padding-top: 52px; }
+  main:has(#results:not([hidden])) header { min-height: 140px; padding-top: 52px; }
   main:has(#results:not([hidden])) #circles { width: 385px; }
   main:has(#results:not([hidden])) h1 { font-size: 36px; }
   .actions button { padding-inline: 12px; }
+}
+@media (forced-colors: active) {
+  .field, #add, .clear, #help { border: 2px solid ButtonText; }
+  .field:has(input:focus), button:focus-visible, a:focus-visible { outline-color: Highlight; }
+  .field:has([aria-invalid=true]) { border-style: dashed; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::after, *::before { transition: none !important; animation: none !important; }
