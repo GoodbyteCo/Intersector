@@ -1,10 +1,17 @@
 import type { APIRoute } from 'astro';
-import { fetchPoster } from '../../lib/letterboxd';
+import { fetchPoster, ListError } from '../../lib/letterboxd';
 
 export const prerender = false;
 
 export const GET: APIRoute = async ({ url }) => {
-  const poster = await fetchPoster(url.searchParams.get('slug') ?? '').catch(() => null);
+  let poster;
+  try {
+    poster = await fetchPoster(url.searchParams.get('slug') ?? '');
+  } catch (error) {
+    const message = error instanceof ListError ? error.message : 'Could not load Letterboxd poster data.';
+    console.warn(message, error instanceof Error ? error.name : '');
+    return Response.json({ error: message }, { status: 502, headers: { 'Cache-Control': 'no-store' } });
+  }
   if (!poster) return new Response(null, { status: 404, headers: { 'Cache-Control': 'no-store' } });
 
   return new Response(null, { status: 302, headers: {
