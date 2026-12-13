@@ -5,12 +5,13 @@ const fields = form.querySelector('fieldset')!;
 const lists = document.querySelector('#lists')!;
 const add = document.querySelector<HTMLButtonElement>('#add')!;
 const combine = form.querySelector<HTMLButtonElement>('.combine')!;
-const status = form.querySelector('[role="status"]')!;
-const pageCount = form.querySelector('#pages')!;
+const progress = document.querySelector('#progress')!;
+const status = progress.querySelector('[role="status"]')!;
+const pageCount = progress.querySelector('#pages')!;
 const results = document.querySelector<HTMLElement>('#results')!;
 const title = document.querySelector<HTMLElement>('#result-title')!;
 const sources = document.querySelector('#sources')!;
-const matches = document.querySelector('#matches')!;
+const matches = document.querySelector<HTMLOListElement>('#matches')!;
 const download = document.querySelector<HTMLButtonElement>('#download')!;
 const instructions = document.querySelector<HTMLElement>('#import')!;
 const more = document.querySelector<HTMLButtonElement>('#more')!;
@@ -32,8 +33,14 @@ function focusList(input: HTMLInputElement) {
   input.closest('.entry')!.scrollIntoView({ block: 'nearest' });
 }
 function invalid(input: HTMLInputElement, message: string) {
+  const error = errorFor(input);
   input.setAttribute('aria-invalid', 'true');
-  errorFor(input).textContent = message;
+  // A repeat submission changes neither focus nor the field description.
+  if (input === document.activeElement && error.textContent === message) {
+    status.textContent = message;
+  } else {
+    error.textContent = message;
+  }
   focusList(input);
 }
 
@@ -46,7 +53,7 @@ function labelFields() {
     label.textContent = 'List ' + (i + 1);
     label.htmlFor = input.id = 'list-' + (i + 1);
     error.id = 'error-' + (i + 1);
-    input.setAttribute('aria-describedby', 'formats ' + error.id);
+    input.setAttribute('aria-describedby', error.id);
     const action = all.length > 2 ? 'Remove' : 'Clear';
     input.nextElementSibling!.setAttribute('aria-label', action + ' list ' + (i + 1));
   });
@@ -62,7 +69,7 @@ add.addEventListener('click', () => {
   const input = field.querySelector('input')!;
   resetError(input);
   input.value = '';
-  input.placeholder = 'username/list-name';
+  input.placeholder = 'e.g. username/list-name';
   lists.append(field);
   labelFields();
   focusList(input);
@@ -119,7 +126,6 @@ form.addEventListener('submit', async event => {
   }
   status.textContent = '';
   const all = inputs();
-  all.forEach(resetError);
   const urls: string[] = [];
   for (const input of all) {
     const url = listURL(input.value);
@@ -129,10 +135,12 @@ form.addEventListener('submit', async event => {
     urls.push(url);
   }
 
+  all.forEach(resetError);
   const controller = new AbortController();
   active = controller;
   setBusy(true);
-  status.textContent = 'Reading lists…';
+  // Fast responses can finish before a queued loading announcement is spoken.
+  const loading = setTimeout(() => { status.textContent = 'Reading lists…'; }, 300);
   const totals = new Map(urls.map(url => [url, { count: 0, pages: 1 }]));
   const jobs = new Map<string, Promise<Source>>();
   let failed: HTMLInputElement | undefined;
@@ -154,7 +162,6 @@ form.addEventListener('submit', async event => {
       return job;
     }));
     if (!controller.signal.aborted) {
-      status.textContent = '';
       const names = loaded.map((list, i) =>
         urls[i].startsWith('https://boxd.it/') ? list.source : all[i].value);
       filename = csvFilename(names);
@@ -170,6 +177,7 @@ form.addEventListener('submit', async event => {
       invalid(failed || all[0], message);
     }
   } finally {
+    clearTimeout(loading);
     active = undefined;
     setBusy(false);
   }
@@ -229,16 +237,21 @@ function showResults(loaded: Source[]) {
     row.append(linkTo(list.source, list.name), count);
     sources.append(row);
   }
-  download.hidden = instructions.hidden = !shared.length;
+  matches.hidden = download.hidden = instructions.hidden = !shared.length;
   matches.replaceChildren();
   addMatches();
   form.hidden = true;
   results.hidden = false;
   window.scrollTo(0, 0);
-  title.focus();
+  results.focus({ preventScroll: true });
+  title.scrollIntoView({ block: 'nearest' });
+  // Keep the status region mounted when the form disappears. Focus alone
+  // doesn't consistently announce the heading on subsequent comparisons.
+  status.textContent = title.textContent;
 }
 
 document.querySelector('#edit')!.addEventListener('click', () => {
+  status.textContent = '';
   results.hidden = true;
   form.hidden = false;
   focusList(inputs()[0]);
