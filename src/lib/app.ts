@@ -1,0 +1,209 @@
+import { exportCSV, filmURL, intersection, listURL, maxLists, type Film, type FilmPage } from './lists';
+
+const form = document.querySelector<HTMLFormElement>('#compare')!;
+const fields = form.querySelector('fieldset')!;
+const lists = document.querySelector('#lists')!;
+const add = document.querySelector<HTMLButtonElement>('#add')!;
+const combine = form.querySelector('.combine span')!;
+const error = document.querySelector<HTMLElement>('#error')!;
+const progress = document.querySelector<HTMLElement>('#progress')!;
+const results = document.querySelector<HTMLElement>('#results')!;
+const title = document.querySelector<HTMLElement>('#result-title')!;
+const sources = document.querySelector('#sources')!;
+const matches = document.querySelector('#matches')!;
+const download = document.querySelector<HTMLButtonElement>('#download')!;
+const instructions = document.querySelector<HTMLElement>('#import')!;
+const more = document.querySelector<HTMLButtonElement>('#more')!;
+const help = document.querySelector('dialog')!;
+
+document.querySelector('#help')!.addEventListener('click', () => help.showModal());
+help.addEventListener('click', event => {
+  if (event.target === help && !help.matches(':hover')) help.close();
+});
+
+const inputs = () => Array.from(lists.querySelectorAll('input'));
+function resetError() {
+  error.hidden = true;
+  inputs().forEach(input => input.removeAttribute('aria-invalid'));
+}
+function invalid(input: HTMLInputElement, message: string) {
+  input.setAttribute('aria-invalid', 'true');
+  error.textContent = message;
+  error.hidden = false;
+  input.focus();
+}
+
+function labelFields() {
+  const all = inputs();
+  add.hidden = all.length === maxLists;
+  all.forEach((input, i) => {
+    input.setAttribute('aria-label', 'List ' + (i + 1));
+    const action = all.length > 2 ? 'Remove' : 'Clear';
+    input.nextElementSibling!.setAttribute('aria-label', action + ' list ' + (i + 1));
+  });
+}
+form.addEventListener('input', resetError);
+add.addEventListener('click', () => {
+  if (inputs().length >= maxLists) return;
+  resetError();
+  const field = lists.firstElementChild!.cloneNode(true) as HTMLElement;
+  const input = field.querySelector('input')!;
+  input.value = '';
+  lists.append(field);
+  labelFields();
+  input.focus();
+});
+lists.addEventListener('click', event => {
+  const button = (event.target as Element).closest('button');
+  if (!button) return;
+  resetError();
+  const input = button.previousElementSibling as HTMLInputElement;
+  const all = inputs();
+  if (all.length > 2) {
+    button.parentElement!.remove();
+    labelFields();
+    (all[all.indexOf(input) + 1] || all[all.length - 2]).focus();
+  } else {
+    input.value = '';
+    input.focus();
+  }
+});
+
+type Source = Pick<FilmPage, 'name' | 'source' | 'films'>;
+
+async function readList(source: string, signal: AbortSignal, report: (count: number, pages: number) => void) {
+  const list: Source = { source, name: '', films: [] };
+  for (let page = 1; ; page++) {
+    const params = new URLSearchParams({ source: list.source, page: String(page) });
+    const response = await fetch('/api/films?' + params, { signal });
+    const data: FilmPage & { error?: string } = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Could not load the list. Try again later.');
+    list.source = data.source;
+    list.name = data.name;
+    list.films.push(...data.films);
+    report(page, data.pages);
+    if (!data.next) return list;
+  }
+}
+
+function setBusy(busy: boolean) {
+  fields.disabled = busy;
+  progress.hidden = !busy;
+  combine.textContent = busy ? 'Cancel' : 'Combine';
+}
+
+let active: AbortController | undefined;
+form.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (active) {
+    active.abort();
+    return;
+  }
+  resetError();
+  const all = inputs();
+  const urls: string[] = [];
+  for (const input of all) {
+    const url = listURL(input.value);
+    if (!url) return invalid(input, 'Enter a username, username/list-name or public Letterboxd link.');
+    urls.push(url);
+  }
+
+  const controller = new AbortController();
+  active = controller;
+  setBusy(true);
+  progress.textContent = 'Reading lists…';
+  const totals = urls.map(() => ({ count: 0, pages: 1 }));
+  const jobs = new Map<string, Promise<Source>>();
+  let failed: HTMLInputElement | undefined;
+  try {
+    const loaded = await Promise.all(urls.map((url, index) => {
+      const cached = jobs.get(url);
+      if (cached) return cached;
+      const job = readList(url, controller.signal, (count, pages) => {
+        totals[index] = { count, pages };
+        const done = totals.reduce((sum, item) => sum + item.count, 0);
+        const total = totals.reduce((sum, item) => sum + item.pages, 0);
+        progress.textContent = 'Reading lists… ' + done + ' of ' + total + ' pages';
+      }).catch(cause => {
+        failed ??= all[index];
+        throw cause;
+      });
+      jobs.set(url, job);
+      return job;
+    }));
+    if (!controller.signal.aborted) showResults(loaded);
+  } catch (cause) {
+    if (!controller.signal.aborted) {
+      controller.abort();
+      fields.disabled = false;
+      const message = cause instanceof Error && cause.constructor === Error
+        ? cause.message : 'Could not load the lists. Check your connection and try again.';
+      invalid(failed || all[0], message);
+    }
+  } finally {
+    active = undefined;
+    setBusy(false);
+  }
+});
+
+function linkTo(url: string, label: string) {
+  const link = document.createElement('a');
+  link.href = url;
+  link.textContent = label;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  return link;
+}
+
+let shared: Film[] = [];
+function addMatches() {
+  const offset = matches.childElementCount;
+  for (const film of shared.slice(offset, offset + 50)) {
+    const item = document.createElement('li');
+    const link = linkTo(filmURL(film), film.title);
+    const year = document.createElement('span');
+    year.textContent = film.year;
+    link.append(year);
+    item.append(link);
+    matches.append(item);
+  }
+  more.hidden = matches.childElementCount === shared.length;
+  if (offset) matches.children[offset]?.querySelector('a')?.focus();
+}
+more.addEventListener('click', addMatches);
+
+function showResults(loaded: Source[]) {
+  shared = intersection(loaded.map(list => list.films));
+  title.textContent = (shared.length || 'No') + (shared.length === 1 ? ' film' : ' films') + ' in common';
+  sources.replaceChildren();
+  for (const list of loaded) {
+    const row = document.createElement('li');
+    const count = document.createElement('span');
+    count.textContent = ' · ' + list.films.length.toLocaleString() + (list.films.length === 1 ? ' film' : ' films');
+    row.append(linkTo(list.source, list.name), count);
+    sources.append(row);
+  }
+  download.hidden = instructions.hidden = !shared.length;
+  matches.replaceChildren();
+  addMatches();
+  form.hidden = true;
+  results.hidden = false;
+  title.focus({ preventScroll: true });
+  window.scrollTo(0, 0);
+}
+
+document.querySelector('#edit')!.addEventListener('click', () => {
+  results.hidden = true;
+  form.hidden = false;
+  form.querySelector('button[type="submit"]')!.scrollIntoView({ block: 'nearest' });
+  inputs()[0].focus({ preventScroll: true });
+});
+
+download.addEventListener('click', () => {
+  const csv = new Blob([exportCSV(shared)], { type: 'text/csv;charset=utf-8' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(csv);
+  link.download = 'intersector.csv';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+});

@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600">
+  <defs>
+    <radialGradient id="blue" cx=".69" cy="-.12" r=".88">
+      <stop stop-color="#16aaff"/>
+      <stop offset=".29" stop-color="#187aba"/>
+      <stop offset=".56" stop-color="#1a4766"/>
+      <stop offset=".81" stop-color="#1a2935"/>
+      <stop offset="1" stop-color="#191e24"/>
+    </radialGradient>
+    <radialGradient id="amber" cx=".31" cy="-.1" r=".85">
+      <stop stop-color="#ffae00"/>
+      <stop offset=".15" stop-color="#ff9900"/>
+      <stop offset=".45" stop-color="#925c0f"/>
+      <stop offset=".74" stop-color="#413222"/>
+      <stop offset="1" stop-color="#191e24"/>
+    </radialGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#628bff" stop-opacity=".44"/>
+      <stop offset="1" stop-color="#628bff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="warm">
+      <stop stop-color="#ffa044" stop-opacity=".35"/>
+      <stop offset="1" stop-color="#ff9444" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="overlap" x2="0" y2="1">
+      <stop stop-color="#76c4f5"/>
+      <stop offset=".19" stop-color="#6e98c2"/>
+      <stop offset=".51" stop-color="#5e638a"/>
+      <stop offset=".74" stop-color="#46455d"/>
+      <stop offset="1" stop-color="#191e24"/>
+    </linearGradient>
+    <radialGradient id="pink">
+      <stop stop-color="#c587c6" stop-opacity=".63"/>
+      <stop offset=".55" stop-color="#b07eb2" stop-opacity=".35"/>
+      <stop offset="1" stop-color="#ac74a9" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="shade" x2="0" y2="1">
+      <stop offset=".41" stop-color="#191e24" stop-opacity="0"/>
+      <stop offset=".84" stop-color="#191e24" stop-opacity=".75"/>
+      <stop offset="1" stop-color="#191e24"/>
+    </linearGradient>
+    <clipPath id="lens"><path d="M450 40.192a300 300 0 0 1 0 519.616 300 300 0 0 1 0-519.616"/></clipPath>
+  </defs>
+  <circle cx="300" cy="300" r="300" fill="url(#blue)"/>
+  <circle cx="600" cy="300" r="300" fill="url(#amber)"/>
+  <ellipse cx="376" cy="251" rx="200" ry="212" fill="url(#glow)"/>
+  <ellipse cx="524" cy="251" rx="200" ry="212" fill="url(#warm)"/>
+  <g clip-path="url(#lens)">
+    <path d="M300 40h300v520H300z" fill="url(#overlap)"/>
+    <ellipse cx="450" cy="265" rx="165" ry="177" fill="url(#pink)"/>
+  </g>
+  <path d="M0 0h900v600H0z" fill="url(#shade)"/>
+</svg>
