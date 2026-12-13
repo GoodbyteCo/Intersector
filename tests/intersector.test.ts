@@ -74,32 +74,50 @@ test('does not follow off-site redirects or treat private pages as empty', async
   assert.deepEqual(parsePage('<body>Watchlist is empty</body>', watchlist, 1).films, []);
 });
 
-test('uses the thumbnail returned by Letterboxd even when its filename differs from the film slug', async () => {
-  const poster = 'https://a.ltrbxd.com/resized/film-poster/8/1/2/0/1/5/812015-close-0-125-0-187-crop.jpg?v=06927afaf8';
+const poster = 'https://a.ltrbxd.com/resized/film-poster/8/1/2/0/1/5/812015-close-0-600-0-900-crop.jpg?v=06927afaf8';
+const moviePage = (image: string) =>
+  '<script type="application/ld+json">' + JSON.stringify({ '@type': 'Movie', image }) + '</script>';
+
+test('reads the public film page when the poster API is forbidden on Vercel', async () => {
   const calls: string[] = [];
   const result = await fetchPoster('film:812015', async (url, options) => {
     assert.equal(options?.redirect, 'manual');
     calls.push(String(url));
-    return calls.length === 1 ? Response.redirect(letterboxd + '/film/close-2022/poster/std/125/', 301)
-      : Response.json({ url: poster, shouldObfuscate: false });
+    if (String(url).includes('/poster/')) return new Response(null, { status: 403 });
+    if (calls.length === 1) return Response.redirect(letterboxd + '/film/close-2022/', 301);
+    return new Response(`
+      <meta property="og:image" content="https://a.ltrbxd.com/resized/banner.jpg">
+      <script type="application/ld+json">{"@type":"BreadcrumbList"}</script>
+      <script type="application/ld+json">
+        /* <![CDATA[ */
+        {"image":"${poster}","@type":"Movie"}
+        /* ]]> */
+      </script>`);
   });
-  assert.deepEqual(calls, [letterboxd + '/film/film:812015/poster/std/125/', letterboxd + '/film/close-2022/poster/std/125/']);
-  assert.equal(result, poster);
+  assert.deepEqual(calls, [letterboxd + '/film/film:812015/', letterboxd + '/film/close-2022/']);
+  assert.equal(result, poster.replace('-0-600-0-900-', '-0-125-0-187-'));
+});
+
+test('handles plain Movie data and distinguishes upstream errors from missing posters', async () => {
+  const image = 'https://a.ltrbxd.com/resized/sm/upload/poster.jpg';
+  assert.equal(await fetchPoster('movie', async () => new Response(moviePage(image))), image);
+  for (const status of [403, 429, 500]) {
+    await assert.rejects(fetchPoster('movie', async () => new Response(null, { status })), { status: 502 });
+  }
 });
 
 test('rejects invalid poster requests, external redirects and unavailable artwork', async () => {
   for (const slug of ['', '../alex', 'film:1?other', 'one/two', 'a'.repeat(513)]) {
     assert.equal(await fetchPoster(slug, async () => assert.fail()), null);
   }
-  const poster = 'https://a.ltrbxd.com/resized/sm/upload/poster.jpg';
   for (const response of [
-    Response.redirect('https://example.org/film/other/poster/std/125/'),
+    Response.redirect('https://example.org/film/other/'),
     new Response(null, { status: 404 }),
-    Response.json({}),
-    Response.json({ url: poster, shouldObfuscate: true }),
-    Response.json({ url: 'https://a.ltrbxd.com.example.org/resized/poster.jpg' }),
-    Response.json({ url: 'https://a.ltrbxd.com/other' }),
-    Response.json({ url: 'invalid' }),
+    new Response('<script type="application/ld+json">unreadable</script>'),
+    new Response('<script type="application/ld+json">{"@type":"Movie"}</script>'),
+    new Response(moviePage('https://a.ltrbxd.com.example.org/resized/poster.jpg')),
+    new Response(moviePage('https://a.ltrbxd.com/other')),
+    new Response(moviePage('invalid')),
   ]) {
     assert.equal(await fetchPoster('movie', async () => response), null);
   }

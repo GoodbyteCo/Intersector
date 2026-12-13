@@ -87,31 +87,49 @@ export async function fetchPage(input: string, page: number, request = fetch): P
   throw new ListError('Could not follow this link. Try the full Letterboxd list URL.');
 }
 
-// The list grid contains placeholder images. Resolve only the matches the browser needs.
+// Letterboxd's thumbnail API rejects requests from Vercel. Film pages publish
+// the actual poster in Movie metadata, while og:image is a landscape preview.
+function posterFromPage(html: string): string | null {
+  const $ = load(html);
+  for (const script of $('script[type="application/ld+json"]')) {
+    const json = $(script).text().trim().replace(/^\/\* <!\[CDATA\[ \*\//, '').replace(/\/\* \]\]> \*\/$/, '');
+    let movie;
+    try {
+      movie = JSON.parse(json);
+    } catch {
+      continue;
+    }
+    if (movie?.['@type'] !== 'Movie' || typeof movie.image !== 'string') continue;
+    const image = URL.parse(movie.image);
+    if (image?.origin !== 'https://a.ltrbxd.com' || image.username || image.password) return null;
+    if (!image.pathname.startsWith('/resized/')) return null;
+    // Keep the published filename and version, requesting the grid size.
+    image.pathname = image.pathname.replace(/-0-600-0-900-crop\.jpg$/, '-0-125-0-187-crop.jpg');
+    return image.href;
+  }
+  return null;
+}
+
 export async function fetchPoster(slug: string, request = fetch): Promise<string | null> {
   if (!filmSlug.test(slug) || slug.length > 512) return null;
-  const signal = AbortSignal.timeout(5000);
-  const lookup = (name: string) => request(letterboxd + '/film/' + name + '/poster/std/125/', {
-    headers: { Accept: 'application/json', 'User-Agent': userAgent },
+  const signal = AbortSignal.timeout(10000);
+  const lookup = (name: string) => request(letterboxd + '/film/' + name + '/', {
+    headers: { Accept: 'text/html', 'User-Agent': userAgent },
     redirect: 'manual', signal,
   });
 
   let response = await lookup(slug);
   // Numeric film IDs can redirect to their canonical slugs.
   if (response.status >= 300 && response.status < 400) {
-    const target = response.headers.get('location')?.match(/^(?:https:\/\/letterboxd\.com)?\/film\/([\w-]+)\/poster\/std\/125\/$/);
+    const target = response.headers.get('location')?.match(/^(?:https:\/\/letterboxd\.com)?\/film\/([\w-]+)\/$/);
     await response.body?.cancel();
     if (!target) return null;
     response = await lookup(target[1]);
   }
   if (!response.ok) {
     await response.body?.cancel();
-    if (response.status !== 404) throw new ListError('Letterboxd poster request returned ' + response.status, 502);
-    return null;
+    if (response.status === 404) return null;
+    throw new ListError('Letterboxd film request returned ' + response.status, 502);
   }
-  const data = await response.json();
-  if (data?.shouldObfuscate || typeof data?.url !== 'string') return null;
-  const image = URL.parse(data.url);
-  if (image?.origin !== 'https://a.ltrbxd.com' || image.username || image.password) return null;
-  return image.pathname.startsWith('/resized/') ? image.href : null;
+  return posterFromPage(await response.text());
 }
