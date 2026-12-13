@@ -6,6 +6,8 @@ Find the films shared by two to six public Letterboxd lists. Intersector keeps e
 
 Enter `holopollock/shocktober-2022` and `holopollock/full-shocktober-2022`, then choose **Combine**. Click a film to view it on Letterboxd. To save the result, select **Download CSV** and use **Import** in the [Letterboxd list editor](https://letterboxd.com/list/new/). The file includes the Letterboxd URI for exact matching.
 
+The filename uses the inputs in order. Comparing the watchlists `holopollock` and `QJack` produces `holopollock-QJack-intercepted.csv`. Custom lists include the owner and list name. Short links use the list they resolve to.
+
 | Input | Example |
 | --- | --- |
 | Watchlist | `holopollock` or `holopollock/watchlist` |
@@ -30,6 +32,8 @@ The local site runs at [localhost:3000](http://localhost:3000). Run `npm test` f
 
 Astro prerenders the form. The browser requests one public Letterboxd page at a time from `/api/films` for each list. The endpoint validates input and redirects, reads the film grid and pagination with Cheerio, and returns JSON. The browser intersects film slugs and creates the CSV locally. No database, API key or Letterboxd login is needed.
 
-The Vercel adapter bundles the endpoint as a Node.js function. Use the Astro preset, repository root and default build command. Successful public page responses can be cached at the edge for five minutes. The app does not save comparisons or write to Letterboxd accounts.
+The browser loads poster thumbnails as you scroll through the matches. `/api/poster` looks up each thumbnail on Letterboxd and redirects to its image host. Missing artwork leaves the film link and CSV available.
+
+The Vercel adapter bundles both endpoints as a Node.js function. Use the Astro preset, repository root and default build command. The edge can cache public list pages for five minutes and poster redirects for a day. The app does not save comparisons or write to Letterboxd accounts.
 
 Intersector relies on Letterboxd’s public HTML. Private lists, rate limits, changes to page markup and lists over 500 pages can prevent a comparison. The app shows an error if a requested page fails instead of returning partial matches.

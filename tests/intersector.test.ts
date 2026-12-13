@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { exportCSV, intersection, letterboxd, listURL, maxPages } from '../src/lib/lists.ts';
-import { fetchPage, parsePage } from '../src/lib/letterboxd.ts';
+import { csvFilename, exportCSV, intersection, letterboxd, listURL, maxPages } from '../src/lib/lists.ts';
+import { fetchPage, fetchPoster, parsePage } from '../src/lib/letterboxd.ts';
 
 const list = letterboxd + '/alex/list/new-favorites/';
 const watchlist = letterboxd + '/alex/watchlist/';
@@ -74,6 +74,37 @@ test('does not follow off-site redirects or treat private pages as empty', async
   assert.deepEqual(parsePage('<body>Watchlist is empty</body>', watchlist, 1).films, []);
 });
 
+test('uses the thumbnail returned by Letterboxd even when its filename differs from the film slug', async () => {
+  const poster = 'https://a.ltrbxd.com/resized/film-poster/8/1/2/0/1/5/812015-close-0-125-0-187-crop.jpg?v=06927afaf8';
+  const calls: string[] = [];
+  const result = await fetchPoster('film:812015', async (url, options) => {
+    assert.equal(options?.redirect, 'manual');
+    calls.push(String(url));
+    return calls.length === 1 ? Response.redirect(letterboxd + '/film/close-2022/poster/std/125/', 301)
+      : Response.json({ url: poster, shouldObfuscate: false });
+  });
+  assert.deepEqual(calls, [letterboxd + '/film/film:812015/poster/std/125/', letterboxd + '/film/close-2022/poster/std/125/']);
+  assert.equal(result, poster);
+});
+
+test('rejects invalid poster requests, external redirects and unavailable artwork', async () => {
+  for (const slug of ['', '../alex', 'film:1?other', 'one/two', 'a'.repeat(513)]) {
+    assert.equal(await fetchPoster(slug, async () => assert.fail()), null);
+  }
+  const poster = 'https://a.ltrbxd.com/resized/sm/upload/poster.jpg';
+  for (const response of [
+    Response.redirect('https://example.org/film/other/poster/std/125/'),
+    new Response(null, { status: 404 }),
+    Response.json({}),
+    Response.json({ url: poster, shouldObfuscate: true }),
+    Response.json({ url: 'https://a.ltrbxd.com.example.org/resized/poster.jpg' }),
+    Response.json({ url: 'https://a.ltrbxd.com/other' }),
+    Response.json({ url: 'invalid' }),
+  ]) {
+    assert.equal(await fetchPoster('movie', async () => response), null);
+  }
+});
+
 test('keeps shared films once in first-list order across all sources', () => {
   const [a,b,c] = parsePage(html, list, 1).films;
   assert.deepEqual(intersection([[c,a,a,b], [a,c,b], [a,c]]), [c,a]);
@@ -84,4 +115,18 @@ test('keeps shared films once in first-list order across all sources', () => {
 test('exports an exact Letterboxd URI with quoted title and year', () => {
   assert.equal(exportCSV([{slug: 'movie', title: 'Movie, "One"', year: '2020'}]),
     'LetterboxdURI,Title,Year\r\nhttps://letterboxd.com/film/movie/,"Movie, ""One""",2020\r\n');
+});
+
+test('names downloads after the inputs in order, without URL or pagination details', () => {
+  assert.equal(csvFilename([' holopollock ', 'QJack']), 'holopollock-QJack-intercepted.csv');
+  assert.equal(csvFilename(['https://www.letterboxd.com/QJack/watchlist/?x=1', list + 'page/3/#top']),
+    'QJack-alex-new-favorites-intercepted.csv');
+  assert.equal(csvFilename(['alex/new-favorites', 'director/miranda-july', 'sam/films']),
+    'alex-new-favorites-director-miranda-july-sam-films-intercepted.csv');
+});
+
+test('long list names leave room for all six inputs and the CSV suffix', () => {
+  const name = csvFilename(['a', 'b', 'c', 'd', 'e', 'f'].map(user => user + '/' + 'x'.repeat(400)));
+  assert.ok(name.length <= 255);
+  assert.match(name, /^a-x+-b-x+-c-x+-d-x+-e-x+-f-x+-intercepted\.csv$/);
 });
