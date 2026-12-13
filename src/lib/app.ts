@@ -1,4 +1,4 @@
-import { exportCSV, filmURL, intersection, listURL, maxLists, type Film, type FilmPage } from './lists';
+import { csvFilename, exportCSV, filmURL, intersection, listURL, maxLists, type Film, type FilmPage } from './lists';
 
 const form = document.querySelector<HTMLFormElement>('#compare')!;
 const fields = form.querySelector('fieldset')!;
@@ -132,7 +132,12 @@ form.addEventListener('submit', async event => {
       jobs.set(url, job);
       return job;
     }));
-    if (!controller.signal.aborted) showResults(loaded);
+    if (!controller.signal.aborted) {
+      const names = loaded.map((list, i) =>
+        urls[i].startsWith('https://boxd.it/') ? list.source : all[i].value);
+      filename = csvFilename(names);
+      showResults(loaded);
+    }
   } catch (cause) {
     if (!controller.signal.aborted) {
       controller.abort();
@@ -147,25 +152,42 @@ form.addEventListener('submit', async event => {
   }
 });
 
-function linkTo(url: string, label: string) {
+function linkTo(url: string, ...content: (string | Node)[]) {
   const link = document.createElement('a');
   link.href = url;
-  link.textContent = label;
+  link.append(...content);
   link.target = '_blank';
   link.rel = 'noopener noreferrer';
   return link;
 }
 
+function filmPoster(film: Film) {
+  const poster = document.createElement('img');
+  poster.alt = '';
+  poster.width = 60;
+  poster.height = 90;
+  poster.loading = 'lazy';
+  poster.referrerPolicy = 'no-referrer';
+  poster.addEventListener('error', () => {
+    poster.className = 'unavailable';
+    poster.src = '/mark.svg';
+  }, { once: true });
+  poster.src = '/api/poster?slug=' + encodeURIComponent(film.slug);
+  return poster;
+}
+
 let shared: Film[] = [];
+let filename: string;
 function addMatches() {
   const offset = matches.childElementCount;
   for (const film of shared.slice(offset, offset + 50)) {
     const item = document.createElement('li');
-    const link = linkTo(filmURL(film), film.title);
-    const year = document.createElement('span');
+    const details = document.createElement('span');
+    details.textContent = film.title;
+    const year = document.createElement('small');
     year.textContent = film.year;
-    link.append(year);
-    item.append(link);
+    details.append(year);
+    item.append(linkTo(filmURL(film), filmPoster(film), details));
     matches.append(item);
   }
   more.hidden = matches.childElementCount === shared.length;
@@ -204,7 +226,7 @@ download.addEventListener('click', () => {
   const csv = new Blob([exportCSV(shared)], { type: 'text/csv;charset=utf-8' });
   const link = document.createElement('a');
   link.href = URL.createObjectURL(csv);
-  link.download = 'intersector.csv';
+  link.download = filename;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 });

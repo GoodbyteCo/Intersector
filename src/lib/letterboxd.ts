@@ -1,5 +1,8 @@
 import { load } from 'cheerio/slim';
-import { listURL, maxPages, type Film, type FilmPage } from './lists.ts';
+import { letterboxd, listURL, maxPages, type Film, type FilmPage } from './lists.ts';
+
+const userAgent = 'Intersector/1.0 (public Letterboxd list comparison)';
+const filmSlug = /^(?:[\w-]+|film:\d+)$/;
 
 export class ListError extends Error {
   status: number;
@@ -19,7 +22,7 @@ export function parsePage(html: string, source: string, page: number): FilmPage 
     const item = $(element);
     const link = item.attr('data-item-link') || item.attr('data-film-link');
     const slug = item.attr('data-item-slug') || item.attr('data-film-slug') || link?.split('/')[2];
-    if (!slug || !/^(?:[\w-]+|film:\d+)$/.test(slug) || (link && !link.startsWith('/film/'))) return;
+    if (!slug || !filmSlug.test(slug) || (link && !link.startsWith('/film/'))) return;
     const label = item.attr('data-item-name') || item.attr('data-film-name') ||
       item.closest('li').attr('title') || item.find('img').attr('alt') || slug;
     const year = label.match(/ \((\d{4})\)$/)?.[1] || '';
@@ -56,7 +59,7 @@ export async function fetchPage(input: string, page: number, request = fetch): P
   for (let redirects = 0; redirects <= 4; redirects++) {
     const url: string = page === 1 || source.startsWith('https://boxd.it/') ? source : source + 'page/' + page + '/';
     const response = await request(url, {
-      headers: { Accept: 'text/html', 'User-Agent': 'Intersector/1.0 (public Letterboxd list comparison)' },
+      headers: { Accept: 'text/html', 'User-Agent': userAgent },
       redirect: 'manual', signal,
     });
     if (response.status >= 300 && response.status < 400) {
@@ -82,4 +85,32 @@ export async function fetchPage(input: string, page: number, request = fetch): P
     return parsePage(await response.text(), source, page);
   }
   throw new ListError('Could not follow this link. Try the full Letterboxd list URL.');
+}
+
+// The list grid contains placeholder images. Resolve only the matches the browser needs.
+export async function fetchPoster(slug: string, request = fetch): Promise<string | null> {
+  if (!filmSlug.test(slug) || slug.length > 512) return null;
+  const signal = AbortSignal.timeout(5000);
+  const lookup = (name: string) => request(letterboxd + '/film/' + name + '/poster/std/125/', {
+    headers: { Accept: 'application/json', 'User-Agent': userAgent },
+    redirect: 'manual', signal,
+  });
+
+  let response = await lookup(slug);
+  // Numeric film IDs can redirect to their canonical slugs.
+  if (response.status >= 300 && response.status < 400) {
+    const target = response.headers.get('location')?.match(/^(?:https:\/\/letterboxd\.com)?\/film\/([\w-]+)\/poster\/std\/125\/$/);
+    await response.body?.cancel();
+    if (!target) return null;
+    response = await lookup(target[1]);
+  }
+  if (!response.ok) {
+    await response.body?.cancel();
+    return null;
+  }
+  const data = await response.json();
+  if (data?.shouldObfuscate || typeof data?.url !== 'string') return null;
+  const image = URL.parse(data.url);
+  if (image?.origin !== 'https://a.ltrbxd.com' || image.username || image.password) return null;
+  return image.pathname.startsWith('/resized/') ? image.href : null;
 }
