@@ -1,0 +1,757 @@
+---
+import '@fontsource-variable/figtree'
+import {getImage} from 'astro:assets'
+import socialImage from '../public/intersector.png'
+import {maxLists} from '../lib/lists'
+
+const title = 'Intersector · Compare Letterboxd lists'
+const description =
+	'Find films shared by two to six public Letterboxd lists, watchlists or filmographies. Download the matches as a CSV.'
+const canonical = new URL(Astro.url.pathname, Astro.site)
+const imageAlt = 'Intersector · Compare Letterboxd lists. The name sits where blue and orange circles overlap.'
+const imageUrl = new URL(socialImage.src, Astro.site)
+const twitterImage = await getImage({
+	src: socialImage,
+	width: 1200,
+	height: 600,
+	fit: 'cover',
+	format: 'png',
+})
+
+const examples = ['holopollock', 'director/miranda-july']
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="theme-color" content="#191e24" />
+		<title>{title}</title>
+		<meta name="description" content={description} />
+		<link rel="canonical" href={canonical} />
+		<link rel="icon" type="image/svg+xml" href="/mark.svg" />
+
+		<meta property="og:type" content="website" />
+		<meta property="og:site_name" content="Intersector" />
+		<meta property="og:locale" content="en_US" />
+		<meta property="og:url" content={canonical.href} />
+		<meta property="og:title" content={title} />
+		<meta property="og:description" content={description} />
+		<meta property="og:image" content={imageUrl.href} />
+		<meta property="og:image:secure_url" content={imageUrl.href} />
+		<meta property="og:image:type" content="image/png" />
+		<meta property="og:image:width" content={String(socialImage.width)} />
+		<meta property="og:image:height" content={String(socialImage.height)} />
+		<meta property="og:image:alt" content={imageAlt} />
+
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="twitter:title" content={title} />
+		<meta name="twitter:description" content={description} />
+		<meta name="twitter:image" content={new URL(twitterImage.src, Astro.site).href} />
+		<meta name="twitter:image:alt" content={imageAlt} />
+	</head>
+	<body>
+		<button id="help" aria-label="How Intersector works" title="How it works" aria-haspopup="dialog">
+			<svg
+				viewBox="0 0 24 24"
+				width="27"
+				height="27"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="1.8"
+				aria-hidden="true"
+			>
+				<circle cx="12" cy="12" r="9.75" />
+				<path
+					stroke-linecap="round"
+					stroke-width="2.1"
+					d="M9.35 9.35C9.6 5.9 15 6 15 9.2c0 2.45-3 2.15-3 4.1M12 16.6v.05"
+				/>
+			</svg>
+		</button>
+		<main>
+			<header>
+				<img id="circles" src="/circles.svg" width="900" height="600" alt="" fetchpriority="high" />
+				<h1 aria-label="Intersector">
+					Inter
+					<br />
+					sector
+				</h1>
+			</header>
+
+			<form id="compare" novalidate autocomplete="off">
+				<fieldset>
+					<legend id="formats">
+						<span class="sr-only">Find films on every list. </span>Enter 2–{maxLists} public Letterboxd links or
+						usernames.
+					</legend>
+					<div id="lists">
+						{examples.map((example, index) => (
+							<div class="entry">
+								<label for={`list-${index + 1}`}>List {index + 1}</label>
+								<div class="field">
+									<input
+										type="text"
+										name="list"
+										spellcheck="false"
+										autocapitalize="none"
+										autocorrect="off"
+										maxlength="512"
+										required
+										placeholder={`e.g. ${example}`}
+										id={`list-${index + 1}`}
+										aria-describedby={`error-${index + 1}`}
+									/>
+									<button type="button" class="clear" aria-label={`Clear list ${index + 1}`}>
+										<svg viewBox="0 0 24 24" aria-hidden="true">
+											<path
+												d="m3.8 3.8 16.4 16.4M3.8 20.2 20.2 3.8"
+												fill="none"
+												stroke="currentColor"
+												stroke-width="6.8"
+											/>
+										</svg>
+									</button>
+								</div>
+								<p class="error" id={`error-${index + 1}`}></p>
+							</div>
+						))}
+					</div>
+					<button id="add" type="button">
+						+ add another list
+					</button>
+				</fieldset>
+				<button class="combine" type="submit">
+					<img src="/mark.svg" width="60" height="40" alt="" />
+					<span>Combine</span>
+				</button>
+				<noscript>Enable JavaScript to compare your lists.</noscript>
+			</form>
+			<p id="progress">
+				<span role="status"></span>
+				<span id="pages"></span>
+			</p>
+
+			<section id="results" aria-label="Comparison results" tabindex="-1" hidden>
+				<h2 id="result-title"></h2>
+				<ul id="sources" role="list"></ul>
+				<div class="actions">
+					<button type="button" id="edit">
+						<svg viewBox="0 0 20 20" aria-hidden="true">
+							<path d="M17 10H3m6-6-6 6 6 6" />
+						</svg>
+						Edit lists
+					</button>
+					<button type="button" id="download">
+						<svg viewBox="0 0 20 20" aria-hidden="true">
+							<path d="M10 2v10m-4-4 4 4 4-4M3 13v4h14v-4" />
+						</svg>
+						Download CSV
+					</button>
+				</div>
+				<p id="import">
+					Import the CSV into a{' '}
+					<a href="https://letterboxd.com/list/new/" target="_blank" rel="noopener noreferrer">
+						new Letterboxd list
+					</a>
+				</p>
+				<ol id="matches" role="list"></ol>
+				<button type="button" id="more">
+					Show more films
+				</button>
+			</section>
+		</main>
+
+		<dialog aria-labelledby="how-title">
+			<form method="dialog">
+				<button class="clear" aria-label="Close help">
+					<svg viewBox="0 0 24 24" aria-hidden="true">
+						<path d="m4 4 16 16M4 20 20 4" stroke="currentColor" stroke-width="4" />
+					</svg>
+				</button>
+			</form>
+			<img src="/mark.svg" width="48" height="32" alt="" />
+			<h2 id="how-title">How it works</h2>
+			<p>Enter 2–{maxLists} public Letterboxd lists. Use a full link, a boxd.it link or one of these shortcuts.</p>
+			<ul role="list" aria-label="Letterboxd shortcuts">
+				<li>
+					<p>Watchlist</p>
+					<strong>holopollock</strong>
+				</li>
+				<li>
+					<p>Custom list</p>
+					<strong>holopollock/queer-indie-films</strong>
+				</li>
+				<li>
+					<p>Watched films</p>
+					<strong>holopollock/films</strong>
+				</li>
+				<li>
+					<p>Director</p>
+					<strong>director/miranda-july</strong>
+				</li>
+			</ul>
+			<p>
+				<strong>Combine</strong> keeps only films on every list, in the first list’s order. Download the CSV and use{' '}
+				<strong>Import</strong> when creating a list on Letterboxd.
+			</p>
+		</dialog>
+		<script src="../lib/app.ts"></script>
+	</body>
+</html>
+
+<style is:global>
+	:root {
+		color-scheme: dark;
+		overflow-x: clip;
+		background: #191e24;
+		color: #fcfcff;
+		font-family: 'Figtree Variable', system-ui, sans-serif;
+		-webkit-font-smoothing: antialiased;
+		--paper: #f3f3f4;
+		--muted: #b3c0cf;
+		--outline: #697d93;
+		--ink: #191e24;
+		--size: min(100vw - 44px, clamp(510px, min(41vw, 66svh), 740px));
+	}
+
+	* {
+		box-sizing: border-box;
+	}
+	body,
+	h1,
+	h2,
+	p,
+	ul,
+	ol,
+	fieldset,
+	legend {
+		margin: 0;
+		padding: 0;
+	}
+	body {
+		min-height: 100svh;
+		overflow-x: clip;
+	}
+	[hidden] {
+		display: none !important;
+	}
+	button,
+	input {
+		font: inherit;
+		border: 0;
+		color: inherit;
+		border-radius: 0;
+		padding: 0;
+	}
+	button {
+		background: none;
+		cursor: pointer;
+		touch-action: manipulation;
+	}
+	a {
+		color: inherit;
+		text-underline-offset: 3px;
+	}
+	button:focus-visible,
+	a:focus-visible {
+		outline: 3px solid #79cafa;
+		outline-offset: 4px;
+	}
+	button,
+	a {
+		transition:
+			color 0.16s,
+			background-color 0.16s,
+			transform 0.16s,
+			border-color 0.16s,
+			box-shadow 0.16s;
+	}
+	.sr-only,
+	#compare[hidden] + #progress,
+	#compare:has([aria-invalid='true']) + #progress {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+	main {
+		container-type: inline-size;
+		width: var(--size);
+		margin: 0 auto;
+		padding-block: max(40px, (100svh - var(--size) * 1.1) * 0.36) 50px;
+		text-align: center;
+	}
+	header {
+		position: relative;
+		isolation: isolate;
+		display: grid;
+		justify-items: center;
+		align-items: start;
+		min-height: 45.7cqw;
+		padding-top: 21.1cqw;
+	}
+	#circles {
+		position: absolute;
+		top: 0;
+		width: 125%;
+		height: auto;
+		z-index: -1;
+		pointer-events: none;
+		user-select: none;
+	}
+	h1 {
+		font-size: 10.35cqw;
+		line-height: 0.85;
+		font-weight: 790;
+		letter-spacing: -0.019em;
+		padding-right: 0.055em;
+		transform: scaleX(0.875);
+	}
+	#compare,
+	#results {
+		position: relative;
+	}
+	fieldset {
+		min-width: 0;
+		border: none;
+	}
+	#formats {
+		margin-bottom: 1.25rem;
+		font-size: 1.125rem;
+		line-height: 1.4;
+		font-weight: 600;
+	}
+	#lists {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 1.125rem;
+		text-align: left;
+	}
+	.entry {
+		scroll-margin-block: 12px;
+	}
+	.entry label {
+		display: inline-block;
+		font-weight: 700;
+		margin-bottom: 0.6rem;
+	}
+	.field {
+		display: flex;
+		background: var(--paper);
+		color: var(--ink);
+		border-radius: max(4px, 0.6cqw);
+		min-height: max(52px, 10.45cqw);
+		transition: box-shadow 0.16s;
+	}
+	.field:has(input:focus) {
+		outline: 3px solid #84cfff;
+		outline-offset: 4px;
+	}
+	.field:has([aria-invalid='true']) {
+		box-shadow: 0 0 0 2px #ff9d82;
+	}
+	input {
+		background: none;
+		min-width: 0;
+		flex: 1;
+		padding-left: max(16px, 4.05cqw);
+		font-size: max(1.3125rem, 5.05cqw);
+		letter-spacing: -0.044em;
+		font-weight: 815;
+		text-overflow: ellipsis;
+		caret-color: #147ece;
+		outline: 0;
+	}
+	input::placeholder {
+		color: #606d7b;
+		opacity: 1;
+		font-size: clamp(1rem, 6cqw, 1em);
+	}
+	input::selection {
+		background-color: #91d5ff;
+	}
+	input:focus {
+		text-overflow: clip;
+	}
+	.clear {
+		width: max(50px, 10.6cqw);
+		flex: none;
+		display: grid;
+		place-items: center;
+		border-radius: 4px;
+	}
+	.clear svg {
+		width: max(19px, 3.45cqw);
+		height: auto;
+	}
+	.clear:hover {
+		color: #587285;
+		transform: scale(1.08);
+	}
+	.clear:focus-visible {
+		outline-offset: -5px;
+	}
+	.field .clear:focus-visible {
+		outline-color: #176da6;
+	}
+	#lists:not(:has(.entry:nth-child(3))) input:placeholder-shown + .clear {
+		display: none;
+	}
+	input:placeholder-shown {
+		padding-right: 12px;
+	}
+	#add {
+		display: block;
+		margin: max(12px, 4.3cqw) auto max(18px, 4.15cqw);
+		padding: 0 9px;
+		min-height: max(44px, 7.1cqw);
+		font-size: max(1rem, 2.85cqw);
+		font-weight: 800;
+		letter-spacing: -0.035em;
+	}
+	#add:hover,
+	#more:hover,
+	.actions #edit:hover,
+	#help:hover,
+	a:hover {
+		color: #7acbff;
+	}
+	.combine {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: max(15px, 4.4cqw);
+		min-height: max(56px, 10.4cqw);
+		min-width: max(212px, 49.6cqw);
+		border: clamp(2px, 0.45cqw, 3.5px) solid var(--outline);
+		border-radius: max(5px, 0.78cqw);
+		background: var(--ink);
+		box-shadow: 0 0.95cqw 1cqw -0.25cqw #000b;
+		text-transform: uppercase;
+		font-size: max(31px, 7.35cqw);
+		font-weight: 890;
+		letter-spacing: -0.036em;
+		line-height: 1;
+	}
+	.combine span {
+		transform: scale(0.81, 1.09);
+		margin: 0 -0.12em 0 -0.34em;
+	}
+	.combine img {
+		width: max(37px, 8.1cqw);
+		height: auto;
+	}
+	.combine:hover {
+		border-color: #8da5bc;
+		background: #202731;
+		transform: translateY(-2px);
+	}
+	.combine:active {
+		box-shadow: 0 2px 4px #0008;
+		transform: translateY(2px);
+	}
+	#compare:has([disabled]) #lists {
+		opacity: 0.75;
+	}
+	#compare:has([disabled]) .combine img {
+		animation: pulse 0.85s ease-in-out alternate infinite;
+	}
+	#compare:has(#add[hidden]) .combine {
+		margin-top: 7cqw;
+	}
+	@keyframes pulse {
+		to {
+			transform: scale(0.8);
+			opacity: 0.52;
+		}
+	}
+	#progress {
+		line-height: 1.4;
+		color: var(--muted);
+	}
+	#progress:has(span:not(:empty)) {
+		margin-top: 1.25rem;
+	}
+	.error:not(:empty) {
+		margin-top: 0.75rem;
+		color: #ffb195;
+		line-height: 1.4;
+	}
+	#help {
+		position: absolute;
+		right: clamp(10px, 2vw, 32px);
+		top: clamp(10px, 2vw, 32px);
+		width: 44px;
+		height: 44px;
+		display: grid;
+		place-items: center;
+		border-radius: 50%;
+		color: #8895a3;
+		z-index: 2;
+	}
+	dialog {
+		overflow-wrap: anywhere;
+		background: #222a34;
+		color: var(--paper);
+		border: 1px solid #435262;
+		border-radius: 14px;
+		width: min(440px, 92vw);
+		padding: clamp(20px, 5vw, 32px);
+		box-shadow: 0 15px 75px #0006;
+	}
+	dialog::backdrop {
+		background: #080e16bb;
+		backdrop-filter: blur(6px);
+	}
+	dialog .clear {
+		position: absolute;
+		width: 44px;
+		height: 44px;
+		right: 12px;
+		top: 12px;
+	}
+	dialog .clear svg {
+		width: 20px;
+	}
+	h2 {
+		font-size: clamp(28px, 6.6cqw, 40px);
+		line-height: 1.05;
+		letter-spacing: -0.04em;
+	}
+	dialog h2 {
+		font-size: 32px;
+		margin: 15px 0 10px;
+	}
+	dialog p,
+	#import {
+		color: var(--muted);
+		line-height: 1.5;
+	}
+	dialog ul {
+		margin: 18px 0;
+		font-size: 0.95rem;
+		list-style: none;
+	}
+	dialog li {
+		display: flex;
+		gap: 8px;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		align-items: center;
+		padding: 10px 0;
+		border-block-start: 1px solid #374351;
+	}
+	strong {
+		color: white;
+		font-weight: 650;
+	}
+
+	main:has(#results:not([hidden])) {
+		padding-top: clamp(28px, 6svh, 80px);
+	}
+	main:has(#results:not([hidden])) header {
+		min-height: 33cqw;
+		padding-top: 12.8cqw;
+	}
+	main:has(#results:not([hidden])) h1 {
+		font-size: 7.8cqw;
+	}
+	main:has(#results:not([hidden])) #circles {
+		width: 94%;
+	}
+	#results:focus {
+		outline: none;
+	}
+	#sources {
+		margin: 16px auto 28px;
+		list-style: none;
+		color: #dae4ef;
+	}
+	#sources li {
+		line-height: 1.45;
+		margin: 4px auto;
+		overflow-wrap: anywhere;
+	}
+	#sources a {
+		font-weight: 550;
+	}
+	#sources span {
+		color: var(--muted);
+		white-space: nowrap;
+	}
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 12px;
+	}
+	.actions button,
+	#more {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		font-weight: 700;
+		padding: 11px 16px;
+		border: 2px solid var(--outline);
+		border-radius: 6px;
+	}
+	.actions svg {
+		width: 19px;
+		height: 19px;
+		fill: none;
+		stroke: currentColor;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		stroke-width: 2;
+	}
+	#download {
+		background: var(--paper);
+		color: var(--ink);
+		border-color: transparent;
+	}
+	#download:hover {
+		background: #9cdaff;
+	}
+	#import {
+		font-size: 0.94rem;
+		margin-top: 16px;
+	}
+	#import a {
+		color: #ebf3ff;
+	}
+	#matches {
+		margin: 32px auto 22px;
+		counter-reset: film;
+		list-style: none;
+	}
+	#matches li {
+		border-top: 1px solid #34404d;
+	}
+	#matches a {
+		display: flex;
+		align-items: center;
+		gap: clamp(10px, 3cqw, 18px);
+		padding: 12px 3px;
+		font-weight: 650;
+		text-align: left;
+		text-decoration: none;
+		font-size: 1.13rem;
+		line-height: 1.25;
+		overflow-wrap: anywhere;
+	}
+	#matches a::before {
+		counter-increment: film;
+		content: counter(film, decimal-leading-zero);
+		color: #8a9db0;
+		min-width: 2.5ch;
+		font-size: 0.88rem;
+		font-variant-numeric: tabular-nums;
+	}
+	#matches a::after,
+	#import a::after {
+		content: '';
+		display: inline-block;
+		width: 0.84em;
+		height: 0.84em;
+		flex: none;
+		background: currentColor;
+		mask: url(/arrow.svg) center / contain no-repeat;
+	}
+	#matches a::after {
+		color: #8a9db0;
+		margin-left: auto;
+	}
+	#import a::after {
+		margin-left: 0.2em;
+		vertical-align: -0.08em;
+	}
+	#matches img {
+		flex: none;
+		width: clamp(48px, 11cqw, 60px);
+		height: auto;
+		aspect-ratio: 2 / 3;
+		object-fit: cover;
+		border-radius: 4px;
+		background: #28323e;
+		outline: 1px solid #ffffff26;
+		outline-offset: -1px;
+	}
+	#matches img.unavailable {
+		object-fit: contain;
+		padding: 10px;
+		filter: grayscale(1);
+	}
+	#matches a:is(:hover, :focus-visible) img {
+		outline: 2px solid #7acbff;
+	}
+	#matches small {
+		display: block;
+		margin-top: 4px;
+		color: var(--muted);
+		font-size: 0.97rem;
+		font-weight: 500;
+	}
+
+	@media (max-width: 560px) {
+		main {
+			padding-top: max(62px, (100svh - 580px) * 0.39);
+		}
+		header {
+			min-height: max(200px, 47cqw);
+			padding-top: max(88px, 21cqw);
+		}
+		#circles {
+			width: max(550px, 130cqw);
+		}
+		h1 {
+			font-size: max(50px, 11cqw);
+		}
+		#formats {
+			font-size: 1rem;
+		}
+		main:has(#results:not([hidden])) {
+			padding-top: 54px;
+		}
+		main:has(#results:not([hidden])) header {
+			min-height: 140px;
+			padding-top: 52px;
+		}
+		main:has(#results:not([hidden])) #circles {
+			width: 385px;
+		}
+		main:has(#results:not([hidden])) h1 {
+			font-size: 36px;
+		}
+		.actions button {
+			padding-inline: 12px;
+		}
+	}
+
+	@media (forced-colors: active) {
+		.field,
+		#add,
+		.clear,
+		#help {
+			border: 2px solid ButtonText;
+		}
+		.field:has(input:focus),
+		button:focus-visible,
+		a:focus-visible {
+			outline-color: Highlight;
+		}
+		.field:has([aria-invalid='true']) {
+			border-style: dashed;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		*,
+		*::after,
+		*::before {
+			transition: none !important;
+			animation: none !important;
+		}
+	}
+</style>

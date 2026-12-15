@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
-import {fetchPage, fetchPoster, parsePage} from '../src/lib/letterboxd.ts'
-import {csvFilename, exportCSV, intersection, letterboxd, listURL, maxPages} from '../src/lib/lists.ts'
+import {fetchPage, fetchPoster, parsePage} from '../lib/letterboxd.ts'
+import {csvFilename, exportCSV, intersection, letterboxd, listURL, maxPages} from '../lib/lists.ts'
 
 const list = letterboxd + '/alex/list/new-favorites/'
 const watchlist = letterboxd + '/alex/watchlist/'
