@@ -93,6 +93,52 @@ test('does not follow off-site redirects or treat private pages as empty', async
 })
 
 const poster = 'https://a.ltrbxd.com/resized/film-poster/8/1/2/0/1/5/812015-close-0-600-0-900-crop.jpg?v=06927afaf8'
+const metadata = {
+	postered: {uid: 'film:812015'},
+	posteredBaseLink: '/film/close-2022/',
+	isAdultThemed: false,
+	hasDefaultPoster: true,
+	cacheBustingKey: 'ae10d5a8',
+}
+function listFilm(raw: string, src = 'https://s.ltrbxd.com/static/img/empty-poster-125.png') {
+	const grid = `<ul class="poster-list"><li>
+		<div data-item-slug="close-2022" data-item-name="Close (2022)"
+		data-resolvable-poster-path='${raw.replaceAll('"', '&quot;')}'><img src="${src}"></div>
+	</li></ul>`
+	return parsePage(grid, list, 1).films[0]
+}
+
+test('reads list poster metadata and prefers an available image over the standard filename', () => {
+	const first = listFilm(JSON.stringify(metadata))
+	const later = listFilm(JSON.stringify(metadata), poster)
+	assert.deepEqual(first.poster, {id: '812015', version: 'ae10d5a8'})
+	assert.equal(later.poster, poster.replace('-0-600-0-900-', '-0-125-0-187-'))
+	const matches = intersection([[first], [{...later, title: 'Other title'}]])
+	assert.deepEqual(matches, [{...first, poster: later.poster}])
+	assert.equal(exportCSV(matches), exportCSV([first]))
+	assert.equal(intersection([[listFilm('')], [first]])[0].poster, first.poster)
+})
+
+test('leaves the film available for lookup when the list omits safe poster data', () => {
+	for (const replacement of [
+		{postered: {uid: 'film:8/../1'}},
+		{posteredBaseLink: '/film/another-film/'},
+		{cacheBustingKey: 'a&b'},
+		{isAdultThemed: true},
+		{hasDefaultPoster: false},
+	]) {
+		assert.equal(listFilm(JSON.stringify({...metadata, ...replacement})).poster, undefined)
+	}
+	for (const src of [
+		'https://a.ltrbxd.com.example.org/resized/image.jpg',
+		'https://user@a.ltrbxd.com/resized/image.jpg',
+		'http://a.ltrbxd.com/resized/image.jpg',
+		'https://a.ltrbxd.com/other/image.jpg',
+	]) {
+		assert.deepEqual(listFilm('invalid', src), {slug: 'close-2022', title: 'Close', year: '2022'})
+	}
+})
+
 const moviePage = (image: string) =>
 	'<script type="application/ld+json">' + JSON.stringify({'@type': 'Movie', image}) + '</script>'
 

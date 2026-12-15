@@ -32,7 +32,7 @@ The local site runs at [localhost:3000](http://localhost:3000). Run `npm test` f
 
 Astro prerenders the form. The browser requests one public Letterboxd page at a time from `/api/films` for each list. The endpoint validates input and redirects, reads the film grid and pagination with Cheerio, and returns JSON. The browser intersects film slugs and creates the CSV locally. No database, API key or Letterboxd login is needed.
 
-The browser loads poster thumbnails as you scroll through the matches. `/api/poster` looks up each thumbnail on Letterboxd and redirects to its image host. Missing artwork leaves the film link and CSV available.
+The browser loads thumbnails as you scroll through the matches. It uses a poster link from the list when available. Letterboxd usually provides a placeholder and a film ID instead, so the browser tries the standard thumbnail path for that ID and film slug. If the list lacks usable poster data or the image fails to load, `/api/poster` looks up the artwork on the film page. Missing artwork leaves the film link and CSV available.
 
 The Vercel adapter bundles both endpoints as a Node.js function. Use the Astro preset, repository root and default build command. The edge can cache public list pages for five minutes and poster redirects for a day. The app does not save comparisons or write to Letterboxd accounts.
 

@@ -12,6 +12,33 @@ export class ListError extends Error {
 	}
 }
 
+function posterURL(src?: string): string | null {
+	if (!src) return null
+	const image = URL.parse(src)
+	if (image?.origin !== 'https://a.ltrbxd.com' || image.username || image.password) return null
+	if (!image.pathname.startsWith('/resized/')) return null
+	image.pathname = image.pathname.replace(/-0-600-0-900-crop\.jpg$/, '-0-125-0-187-crop.jpg')
+	return image.href
+}
+
+// LazyPoster grids use empty images. Keep only the data needed to try the
+// standard CDN filename when a match actually comes into view.
+function posterMetadata(raw: string | undefined, slug: string) {
+	if (!raw || slug.startsWith('film:')) return
+	let path
+	try {
+		path = JSON.parse(raw)
+	} catch {
+		return
+	}
+	if (path?.posteredBaseLink !== '/film/' + slug + '/') return
+	if (path.hasDefaultPoster !== true || path.isAdultThemed !== false) return
+	const uid = path.postered?.uid
+	const id = typeof uid === 'string' && uid.match(/^film:([1-9]\d{0,11})$/)?.[1]
+	const version = path.cacheBustingKey
+	if (id && typeof version === 'string' && /^[a-f0-9]{8,32}$/i.test(version)) return {id, version}
+}
+
 export function parsePage(html: string, source: string, page: number): FilmPage {
 	const $ = load(html)
 	const name = $('meta[property="og:title"]').attr('content')?.trim() || source
@@ -23,14 +50,21 @@ export function parsePage(html: string, source: string, page: number): FilmPage 
 		const link = item.attr('data-item-link') || item.attr('data-film-link')
 		const slug = item.attr('data-item-slug') || item.attr('data-film-slug') || link?.split('/')[2]
 		if (!slug || !filmSlug.test(slug) || (link && !link.startsWith('/film/'))) return
+		const image = item.find('img').first()
 		const label =
 			item.attr('data-item-name') ||
 			item.attr('data-film-name') ||
 			item.closest('li').attr('title') ||
-			item.find('img').attr('alt') ||
+			image.attr('alt') ||
 			slug
 		const year = label.match(/ \((\d{4})\)$/)?.[1] || ''
-		films.push({slug, title: year ? label.slice(0, -7) : label, year})
+		const film: Film = {slug, title: year ? label.slice(0, -7) : label, year}
+		const poster =
+			posterURL(image.attr('data-src')) ||
+			posterURL(image.attr('src')) ||
+			posterMetadata(item.attr('data-resolvable-poster-path'), slug)
+		if (poster) film.poster = poster
+		films.push(film)
 	})
 
 	if (!films.length) {
@@ -115,12 +149,7 @@ function posterFromPage(html: string): string | null {
 			continue
 		}
 		if (movie?.['@type'] !== 'Movie' || typeof movie.image !== 'string') continue
-		const image = URL.parse(movie.image)
-		if (image?.origin !== 'https://a.ltrbxd.com' || image.username || image.password) return null
-		if (!image.pathname.startsWith('/resized/')) return null
-		// Keep the published filename and version, requesting the grid size.
-		image.pathname = image.pathname.replace(/-0-600-0-900-crop\.jpg$/, '-0-125-0-187-crop.jpg')
-		return image.href
+		return posterURL(movie.image)
 	}
 	return null
 }
