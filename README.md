@@ -34,20 +34,22 @@ Only complete single-page filmographies up to 8 MB are supported. For a longer f
 
 ## Development
 
-Use Node.js 24 and npm.
+Use Node.js 24 and Bun.
 
 ```sh
-npm ci
-npm run dev
+bun install --frozen-lockfile
+bun run dev
 ```
 
-The local site runs at [localhost:3000](http://localhost:3000). Run `npm test` for offline tests, `npm run check` for type checking and `npm run build` for Vercel’s build output.
+The local site runs at [localhost:3000](http://localhost:3000). Run `bun run test` for offline tests, `bun run check` for type checking and `bun run build` for Vercel’s build output.
+
+Intersector and Watchlist Picker share [`@goodbyteco/letterboxd`](https://github.com/GoodbyteCo/letterboxd) for parsing public lists and film pages. To update the parser, copy the URL of the built `.tgz` asset from [GitHub Releases](https://github.com/GoodbyteCo/letterboxd/releases), run `bun add <asset-url>`, and commit both `package.json` and `bun.lock` after testing.
 
 ## How it works
 
 The saved-page importer checks the file size, extension, reported type, UTF-8 encoding and document structure. It parses the HTML locally without rendering it, checks the filmography URL and credit count, and keeps only cleaned text and validated film identifiers. The checks cannot prove who created a file. Save the page directly from Letterboxd.
 
-Astro prerenders the form. The browser requests one public Letterboxd page at a time from `/api/films` for each list. The endpoint validates input and redirects, reads the film grid and pagination with Cheerio, and returns JSON. The browser intersects film slugs and creates the CSV locally. No database, API key or Letterboxd login is needed.
+Astro prerenders the form. The browser requests one public Letterboxd page at a time from `/api/films` for each list. The endpoint validates input and redirects, uses the shared parser to read the film grid and pagination, and returns JSON. The browser intersects film slugs and creates the CSV locally. No database, API key or Letterboxd login is needed.
 
 The browser loads thumbnails as you scroll through the matches. It uses a poster link from the list when available. Letterboxd usually provides a placeholder and a film ID instead, so the browser tries the standard thumbnail path for that ID and film slug. If the list lacks usable poster data or the image fails to load, `/api/poster` looks up the artwork on the film page. Missing artwork leaves the film link and CSV available.
 
