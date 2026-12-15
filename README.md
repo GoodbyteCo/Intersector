@@ -6,7 +6,7 @@ Find the films shared by two to six public Letterboxd lists. Intersector keeps e
 
 Enter `holopollock/shocktober-2022` and `holopollock/full-shocktober-2022`, then choose **Combine**. Click a film to view it on Letterboxd. To save the result, select **Download CSV** and use **Import** in the [Letterboxd list editor](https://letterboxd.com/list/new/). The file includes the Letterboxd URI for exact matching.
 
-The filename uses the inputs in order. Comparing the watchlists `holopollock` and `QJack` produces `holopollock-QJack-intercepted.csv`. Custom lists include the owner and list name. Short links use the list they resolve to.
+The filename uses the inputs in order. Comparing the watchlists `holopollock` and `qjack` produces `holopollock-qjack-intercepted.csv`. Custom lists include the owner and list name. Short links use the list they resolve to.
 
 | Input         | Example                                                    |
 | ------------- | ---------------------------------------------------------- |
