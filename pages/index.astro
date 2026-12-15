@@ -1,8 +1,8 @@
 ---
 import '@fontsource-variable/figtree'
 import {getImage} from 'astro:assets'
-import socialImage from '../public/intersector.png'
 import {maxLists} from '../lib/lists'
+import socialImage from '../public/intersector.png'
 
 const title = 'Intersector · Compare Letterboxd lists'
 const description =
@@ -83,8 +83,8 @@ const examples = ['holopollock', 'director/miranda-july']
 			<form id="compare" novalidate autocomplete="off">
 				<fieldset>
 					<legend id="formats">
-						<span class="sr-only">Find films on every list. </span>Enter 2–{maxLists} public Letterboxd links or
-						usernames.
+						<span class="sr-only">Find films on every list. </span>Enter 2–{maxLists} public Letterboxd links, usernames
+						or shortcuts.
 					</legend>
 					<div id="lists">
 						{examples.map((example, index) => (
@@ -190,6 +190,10 @@ const examples = ['holopollock', 'director/miranda-july']
 				<li>
 					<p>Director</p>
 					<strong>director/miranda-july</strong>
+				</li>
+				<li>
+					<p>Actor</p>
+					<strong>actor/miranda-july</strong>
 				</li>
 			</ul>
 			<p>

@@ -1,5 +1,5 @@
 import {load} from 'cheerio/slim'
-import {letterboxd, listURL, maxPages, type Film, type FilmPage} from './lists.ts'
+import {inputHint, letterboxd, listURL, maxPages, type Film, type FilmPage} from './lists.ts'
 
 const userAgent = 'Intersector/1.0 (public Letterboxd list comparison)'
 const filmSlug = /^(?:[\w-]+|film:\d+)$/
@@ -60,7 +60,7 @@ const unavailable = 'List not found or private. Check the link and its visibilit
 export async function fetchPage(input: string, page: number, request = fetch): Promise<FilmPage> {
 	let source = listURL(input)
 	if (!source || !Number.isInteger(page) || page < 1 || page > maxPages) {
-		throw new ListError('Enter a username, username/list-name or public Letterboxd link.', 400)
+		throw new ListError(inputHint, 400)
 	}
 
 	const signal = AbortSignal.timeout(15000)

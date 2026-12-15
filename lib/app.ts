@@ -1,4 +1,14 @@
-import {csvFilename, exportCSV, filmURL, intersection, listURL, maxLists, type Film, type FilmPage} from './lists'
+import {
+	csvFilename,
+	exportCSV,
+	filmURL,
+	inputHint,
+	intersection,
+	listURL,
+	maxLists,
+	type Film,
+	type FilmPage,
+} from './lists'
 
 const form = document.querySelector<HTMLFormElement>('#compare')!
 const fields = form.querySelector('fieldset')!
@@ -129,13 +139,7 @@ form.addEventListener('submit', async (event) => {
 	const urls: string[] = []
 	for (const input of all) {
 		const url = listURL(input.value)
-		if (!url)
-			return invalid(
-				input,
-				input.value.trim()
-					? 'Use a username, username/list-name or public Letterboxd link.'
-					: 'Enter a username or list link.',
-			)
+		if (!url) return invalid(input, input.value.trim() ? inputHint : 'Enter a username, link or shortcut.')
 		urls.push(url)
 	}
 

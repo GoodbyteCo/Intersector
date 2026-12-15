@@ -13,12 +13,44 @@ test('bare usernames and profile links mean watchlists', () => {
 	assert.equal(listURL('alex/films'), letterboxd + '/alex/films/')
 })
 
-test('supports full links, shorthand, director paths and case-sensitive share codes', () => {
+test('supports full links, shorthand and case-sensitive share codes', () => {
 	for (const value of ['alex/new-favorites', 'alex/list/new-favorites/', list, list + 'page/3/?query#start']) {
 		assert.equal(listURL(value), list)
 	}
 	assert.equal(listURL('boxd.it/AbC2/?s=test'), 'https://boxd.it/AbC2')
-	assert.equal(listURL('director/miranda-july'), letterboxd + '/director/miranda-july/')
+})
+
+test('accepts actor and director shortcuts and full filmography links', () => {
+	for (const role of ['actor', 'director']) {
+		const url = letterboxd + '/' + role + '/miranda-july/'
+		for (const value of [role + '/miranda-july', '/' + role + '/Miranda-July/', url, url + 'page/2/?sort=year']) {
+			assert.equal(listURL(value), url)
+		}
+		for (const value of [role, role + '/', role + '/list/example', url + 'films/']) {
+			assert.equal(listURL(value), null)
+		}
+	}
+})
+
+test('compares the same person’s acting and directing credits as distinct sources', async () => {
+	const request: typeof fetch = async (url) => {
+		const acting = String(url) === letterboxd + '/actor/miranda-july/'
+		return new Response(`
+			<meta property="og:title" content="Films ${acting ? 'starring' : 'directed by'} Miranda July">
+			<div class="poster-grid"><ul class="grid">
+				<li><div data-item-slug="${acting ? 'fire-of-love-2022' : 'kajillionaire'}"></div></li>
+				<li title="The Future (2011) as Sophie">
+					<div data-item-slug="the-future" data-item-name="The Future (2011)" data-item-link="/film/the-future/"></div>
+				</li>
+			</ul></div>`)
+	}
+	const director = await fetchPage('director/miranda-july', 1, request)
+	const actor = await fetchPage('actor/miranda-july', 1, request)
+	assert.equal(director.name, 'Films directed by Miranda July')
+	assert.equal(actor.name, 'Films starring Miranda July')
+	assert.deepEqual(intersection([director.films, actor.films]), [
+		{slug: 'the-future', title: 'The Future', year: '2011'},
+	])
 })
 
 test('rejects invalid sources, unsupported paths and page numbers before fetching', async () => {

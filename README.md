@@ -14,8 +14,11 @@ The filename uses the inputs in order. Comparing the watchlists `holopollock` an
 | Custom list   | `holopollock/queer-indie-films`                            |
 | Watched films | `holopollock/films`                                        |
 | Director      | `director/miranda-july`                                    |
+| Actor         | `actor/miranda-july`                                       |
 | Full URL      | `https://letterboxd.com/holopollock/list/shocktober-2022/` |
 | Short link    | `https://boxd.it/ijB2Y`                                    |
+
+Compare `director/miranda-july` with `actor/miranda-july` to find films Miranda July both directed and appeared in. You can also paste either filmography’s full Letterboxd URL.
 
 ## Development
 
