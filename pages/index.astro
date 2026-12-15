@@ -488,19 +488,49 @@ const examples = ['holopollock', 'qjack']
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 8px 16px;
-		margin-top: 8px;
+		gap: 10px 14px;
+		margin-top: 14px;
+		line-height: 1.4;
 		overflow-wrap: anywhere;
 	}
+	.saved p {
+		flex-basis: 100%;
+	}
+	.saved a {
+		color: #84cfff;
+	}
+	.saved [role='status'] {
+		margin: 0;
+		font-size: 0.95rem;
+	}
+	.saved [role='status']:not(.error, .ready) {
+		color: var(--muted);
+	}
+	.saved .ready {
+		color: #89e4ba;
+		font-weight: 650;
+	}
+	.saved button {
+		font-weight: 650;
+		text-decoration: underline;
+		text-underline-offset: 3px;
+		min-height: 42px;
+	}
 	.saved input {
-		min-width: 0;
+		flex: 1 1 14rem;
+		min-width: min(14rem, 100%);
 		max-width: 100%;
+	}
+	.saved input:focus-visible {
+		outline: 3px solid #84cfff;
+		outline-offset: 3px;
 	}
 	.saved input::file-selector-button {
 		background: var(--paper);
 		color: var(--ink);
 		border: 0;
 		border-radius: 5px;
+		margin-right: 10px;
 		padding: 10px 14px;
 		font: inherit;
 		font-weight: 700;

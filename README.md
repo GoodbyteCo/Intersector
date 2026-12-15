@@ -20,7 +20,9 @@ The filename uses the inputs in order. Comparing the watchlists `holopollock` an
 
 Compare `director/miranda-july` with `actor/miranda-july` to find films Miranda July both directed and appeared in. You can also paste either filmography’s full Letterboxd URL.
 
-If Letterboxd denies access to a filmography, follow the **Open** link below that field. In your browser, save the unfiltered page as HTML, choose the saved file in Intersector and press **Combine** again. Intersector reads the file locally and checks that the person, role and number of credits match. Only complete single-page filmographies up to 8 MB are supported. For a longer filmography, add all the films to a public Letterboxd list and use that list’s link.
+If Letterboxd blocks automatic loading, follow the **Open** link below the affected field. Save the unfiltered page as HTML and choose that file under the same field. Intersector checks the file on your device as soon as you select it. If you picked the wrong page, choose another file or use **Remove file** to start over. When each saved page shows its film count, press **Combine**.
+
+Only complete single-page filmographies up to 8 MB are supported. For a longer filmography, add all the films to a public Letterboxd list and use that list’s link.
 
 ## Development
 
