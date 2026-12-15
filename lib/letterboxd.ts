@@ -65,7 +65,9 @@ export async function fetchPage(input: string, page: number, request = fetch): P
 
 	const signal = AbortSignal.timeout(15000)
 	for (let redirects = 0; redirects <= 4; redirects++) {
-		const url: string = page === 1 || source.startsWith('https://boxd.it/') ? source : source + 'page/' + page + '/'
+		// Letterboxd’s Popular view lists all credits in the default filmography order.
+		const grid = /^\/(actor|director)\//.test(new URL(source).pathname) ? source + 'popular/' : source
+		const url: string = page === 1 || source.startsWith('https://boxd.it/') ? grid : grid + 'page/' + page + '/'
 		const response = await request(url, {
 			headers: {Accept: 'text/html', 'User-Agent': userAgent},
 			redirect: 'manual',
