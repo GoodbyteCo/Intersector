@@ -2,7 +2,7 @@ import {load} from 'cheerio/slim'
 import {filmographyRole, type Film, type FilmPage} from './lists.ts'
 
 const incomplete = 'Some credits are missing. Clear any filters on Letterboxd and save the full page as HTML again.'
-const invalidFile = 'This file is not a saved HTML page. Open the link above and save it as HTML only.'
+const invalidFile = 'This file is not a saved HTML page. Choose the .html or .htm file from the link above.'
 
 export async function readSavedFilmography(file: File, source: string) {
 	if (!/\.html?$/i.test(file.name) || (file.type && !/^text\/html(?:;|$)/i.test(file.type))) {
@@ -51,7 +51,7 @@ export function parseSavedFilmography(html: string, source: string): FilmPage {
 		target.length > 512 ||
 		!filmographyRole(target)
 	) {
-		throw new Error('This file has no matching Letterboxd filmography. Open the link above and save the page as HTML.')
+		throw new Error('This file has no matching Letterboxd filmography. Save the linked page as HTML and try again.')
 	}
 	if (target !== source) {
 		const path = (url: string) => new URL(url).pathname.slice(1, -1)
@@ -77,7 +77,7 @@ export function parseSavedFilmography(html: string, source: string): FilmPage {
 		)
 		.filter((match) => match !== null)
 	if (credits.length !== 1 || credits[0][1].toLowerCase() !== role) {
-		throw new Error('Could not verify the credit count. Open the link above and save the page as HTML only.')
+		throw new Error('Could not verify the credit count. Save the linked page as HTML and try again.')
 	}
 	const entries = $('.poster-grid ul.grid > li')
 	if (

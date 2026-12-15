@@ -10,6 +10,7 @@ import {
 	type Film,
 	type FilmPage,
 } from './lists'
+import {mobileSaveHelp} from './save-help'
 
 const form = document.querySelector<HTMLFormElement>('#compare')!
 const fields = form.querySelector('fieldset')!
@@ -125,11 +126,22 @@ function offerSavedPage(input: HTMLInputElement, source: string) {
 	link.download = path.replace('/', '-') + '.html'
 	const instructions = document.createElement('p')
 	instructions.id = 'save-help-' + ++nextPickerId
-	instructions.append(
-		'Letterboxd blocked automatic loading. Save ',
-		link,
-		' as HTML. In Chrome, Alt-click the link (Option-click on Mac). If the page opens, use Save Page As.',
+	const mobile = mobileSaveHelp(
+		navigator.userAgent,
+		navigator.maxTouchPoints,
+		matchMedia('(pointer: coarse) and (hover: none)').matches,
 	)
+	instructions.append('Letterboxd blocked automatic loading. ')
+	if (mobile) {
+		link.className = 'touch-link'
+		instructions.append(mobile.action, ' ', link)
+	} else {
+		instructions.append(
+			'Save ',
+			link,
+			' as HTML. In Chrome, Alt-click the link (Option-click on Mac). If the page opens, use Save Page As.',
+		)
+	}
 	const picker = document.createElement('input')
 	picker.type = 'file'
 	picker.accept = '.html,.htm'
@@ -154,7 +166,9 @@ function offerSavedPage(input: HTMLInputElement, source: string) {
 		picker.setAttribute('aria-describedby', instructions.id + ' ' + feedback.id)
 		picker.removeAttribute('aria-invalid')
 		feedback.className = ''
-		feedback.textContent = 'Choose the saved HTML file (up to 8 MB). It stays on this device.'
+		feedback.textContent = mobile
+			? 'Choose the HTML file from ' + mobile.location + ' (up to 8 MB). It stays on this device.'
+			: 'Choose the saved HTML file (up to 8 MB). It stays on this device.'
 		remove.hidden = true
 	}
 	reset()
@@ -191,6 +205,16 @@ function offerSavedPage(input: HTMLInputElement, source: string) {
 	}
 
 	controls.append(instructions, picker, remove, feedback)
+	if (mobile) {
+		const fallback = document.createElement('details')
+		const summary = document.createElement('summary')
+		summary.textContent = 'No HTML download option?'
+		fallback.append(
+			summary,
+			'PDFs and web archives won’t work. Save the HTML on a computer and transfer it to this device, or paste a link to a public Letterboxd list of the films.',
+		)
+		controls.append(fallback)
+	}
 	input.closest('.entry')!.append(controls)
 	return picker
 }
