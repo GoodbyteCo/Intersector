@@ -39,9 +39,9 @@ The local site runs at [localhost:3000](http://localhost:3000). Run `npm test` f
 
 ## How it works
 
-Astro prerenders the form. The browser requests one public Letterboxd page at a time from `/api/films` for each list. The endpoint validates input and redirects, reads the film grid and pagination with Cheerio, and returns JSON. The browser intersects film slugs and creates the CSV locally. No database, API key or Letterboxd login is needed.
-
 The saved-page importer checks the file size, extension, reported type, UTF-8 encoding and document structure. It parses the HTML locally without rendering it, checks the filmography URL and credit count, and keeps only cleaned text and validated film identifiers. The checks cannot prove who created a file. Save the page directly from Letterboxd.
+
+Astro prerenders the form. The browser requests one public Letterboxd page at a time from `/api/films` for each list. The endpoint validates input and redirects, reads the film grid and pagination with Cheerio, and returns JSON. The browser intersects film slugs and creates the CSV locally. No database, API key or Letterboxd login is needed.
 
 The browser loads poster thumbnails as you scroll through the matches. `/api/poster` looks up each thumbnail on Letterboxd and redirects to its image host. Missing artwork leaves the film link and CSV available.
 
