@@ -6,4 +6,5 @@ export default defineConfig({
 	adapter: vercel(),
 	devToolbar: {enabled: false},
 	server: {port: 3000},
+	srcDir: '.',
 })
