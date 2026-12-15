@@ -1,129 +1,203 @@
 ---
-import '@fontsource-variable/figtree';
-import { getImage } from 'astro:assets';
-import socialImage from '../assets/intersector.png';
-import '../styles/site.css';
-import { maxLists } from '../lib/lists';
+import '@fontsource-variable/figtree'
+import {getImage} from 'astro:assets'
+import socialImage from '../assets/intersector.png'
+import '../styles/site.css'
+import {maxLists} from '../lib/lists'
 
-const title = 'Intersector · Compare Letterboxd lists';
-const description = 'Find films shared by two to six public Letterboxd lists, watchlists or filmographies. Download the matches as a CSV.';
-const canonical = new URL(Astro.url.pathname, Astro.site);
-const imageAlt = 'Intersector · Compare Letterboxd lists. The name sits where blue and orange circles overlap.';
-const imageUrl = new URL(socialImage.src, Astro.site);
+const title = 'Intersector · Compare Letterboxd lists'
+const description =
+	'Find films shared by two to six public Letterboxd lists, watchlists or filmographies. Download the matches as a CSV.'
+const canonical = new URL(Astro.url.pathname, Astro.site)
+const imageAlt = 'Intersector · Compare Letterboxd lists. The name sits where blue and orange circles overlap.'
+const imageUrl = new URL(socialImage.src, Astro.site)
 const twitterImage = await getImage({
-  src: socialImage, width: 1200, height: 600, fit: 'cover', format: 'png',
-});
+	src: socialImage,
+	width: 1200,
+	height: 600,
+	fit: 'cover',
+	format: 'png',
+})
 
-const examples = ['holopollock', 'director/miranda-july'];
+const examples = ['holopollock', 'director/miranda-july']
 ---
+
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#191e24" />
-    <title>{title}</title>
-    <meta name="description" content={description} />
-    <link rel="canonical" href={canonical} />
-    <link rel="icon" type="image/svg+xml" href="/mark.svg" />
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="theme-color" content="#191e24" />
+		<title>{title}</title>
+		<meta name="description" content={description} />
+		<link rel="canonical" href={canonical} />
+		<link rel="icon" type="image/svg+xml" href="/mark.svg" />
 
-    <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Intersector" />
-    <meta property="og:locale" content="en_US" />
-    <meta property="og:url" content={canonical.href} />
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
-    <meta property="og:image" content={imageUrl.href} />
-    <meta property="og:image:secure_url" content={imageUrl.href} />
-    <meta property="og:image:type" content="image/png" />
-    <meta property="og:image:width" content={String(socialImage.width)} />
-    <meta property="og:image:height" content={String(socialImage.height)} />
-    <meta property="og:image:alt" content={imageAlt} />
+		<meta property="og:type" content="website" />
+		<meta property="og:site_name" content="Intersector" />
+		<meta property="og:locale" content="en_US" />
+		<meta property="og:url" content={canonical.href} />
+		<meta property="og:title" content={title} />
+		<meta property="og:description" content={description} />
+		<meta property="og:image" content={imageUrl.href} />
+		<meta property="og:image:secure_url" content={imageUrl.href} />
+		<meta property="og:image:type" content="image/png" />
+		<meta property="og:image:width" content={String(socialImage.width)} />
+		<meta property="og:image:height" content={String(socialImage.height)} />
+		<meta property="og:image:alt" content={imageAlt} />
 
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content={title} />
-    <meta name="twitter:description" content={description} />
-    <meta name="twitter:image" content={new URL(twitterImage.src, Astro.site).href} />
-    <meta name="twitter:image:alt" content={imageAlt} />
-  </head>
-  <body>
-    <button id="help" aria-label="How Intersector works" title="How it works" aria-haspopup="dialog">
-      <svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-        <circle cx="12" cy="12" r="9.75"/>
-        <path stroke-linecap="round" stroke-width="2.1" d="M9.35 9.35C9.6 5.9 15 6 15 9.2c0 2.45-3 2.15-3 4.1M12 16.6v.05"/>
-      </svg>
-    </button>
-    <main>
-      <header>
-        <img id="circles" src="/circles.svg" width="900" height="600" alt="" fetchpriority="high" />
-        <h1 aria-label="Intersector">Inter<br />sector</h1>
-      </header>
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="twitter:title" content={title} />
+		<meta name="twitter:description" content={description} />
+		<meta name="twitter:image" content={new URL(twitterImage.src, Astro.site).href} />
+		<meta name="twitter:image:alt" content={imageAlt} />
+	</head>
+	<body>
+		<button id="help" aria-label="How Intersector works" title="How it works" aria-haspopup="dialog">
+			<svg
+				viewBox="0 0 24 24"
+				width="27"
+				height="27"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="1.8"
+				aria-hidden="true"
+			>
+				<circle cx="12" cy="12" r="9.75" />
+				<path
+					stroke-linecap="round"
+					stroke-width="2.1"
+					d="M9.35 9.35C9.6 5.9 15 6 15 9.2c0 2.45-3 2.15-3 4.1M12 16.6v.05"
+				/>
+			</svg>
+		</button>
+		<main>
+			<header>
+				<img id="circles" src="/circles.svg" width="900" height="600" alt="" fetchpriority="high" />
+				<h1 aria-label="Intersector">
+					Inter
+					<br />
+					sector
+				</h1>
+			</header>
 
-      <form id="compare" novalidate autocomplete="off">
-        <fieldset>
-          <legend id="formats"><span class="sr-only">Find films on every list. </span>Enter 2–{maxLists} public Letterboxd links or usernames.</legend>
-          <div id="lists">
-            {examples.map((example, index) => (
-              <div class="entry">
-                <label for={`list-${index + 1}`}>List {index + 1}</label>
-                <div class="field">
-                  <input type="text" name="list" spellcheck="false" autocapitalize="none" autocorrect="off"
-                    maxlength="512" required placeholder={`e.g. ${example}`} id={`list-${index + 1}`}
-                    aria-describedby={`error-${index + 1}`} />
-                  <button type="button" class="clear" aria-label={`Clear list ${index + 1}`}>
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="m3.8 3.8 16.4 16.4M3.8 20.2 20.2 3.8" fill="none" stroke="currentColor" stroke-width="6.8"/>
-                    </svg>
-                  </button>
-                </div>
-                <p class="error" id={`error-${index + 1}`}></p>
-              </div>
-            ))}
-          </div>
-          <button id="add" type="button">+ add another list</button>
-        </fieldset>
-        <button class="combine" type="submit">
-          <img src="/mark.svg" width="60" height="40" alt="" />
-          <span>Combine</span>
-        </button>
-        <noscript>Enable JavaScript to compare your lists.</noscript>
-      </form>
-      <p id="progress"><span role="status"></span><span id="pages"></span></p>
+			<form id="compare" novalidate autocomplete="off">
+				<fieldset>
+					<legend id="formats">
+						<span class="sr-only">Find films on every list. </span>Enter 2–{maxLists} public Letterboxd links or
+						usernames.
+					</legend>
+					<div id="lists">
+						{examples.map((example, index) => (
+							<div class="entry">
+								<label for={`list-${index + 1}`}>List {index + 1}</label>
+								<div class="field">
+									<input
+										type="text"
+										name="list"
+										spellcheck="false"
+										autocapitalize="none"
+										autocorrect="off"
+										maxlength="512"
+										required
+										placeholder={`e.g. ${example}`}
+										id={`list-${index + 1}`}
+										aria-describedby={`error-${index + 1}`}
+									/>
+									<button type="button" class="clear" aria-label={`Clear list ${index + 1}`}>
+										<svg viewBox="0 0 24 24" aria-hidden="true">
+											<path
+												d="m3.8 3.8 16.4 16.4M3.8 20.2 20.2 3.8"
+												fill="none"
+												stroke="currentColor"
+												stroke-width="6.8"
+											/>
+										</svg>
+									</button>
+								</div>
+								<p class="error" id={`error-${index + 1}`}></p>
+							</div>
+						))}
+					</div>
+					<button id="add" type="button">
+						+ add another list
+					</button>
+				</fieldset>
+				<button class="combine" type="submit">
+					<img src="/mark.svg" width="60" height="40" alt="" />
+					<span>Combine</span>
+				</button>
+				<noscript>Enable JavaScript to compare your lists.</noscript>
+			</form>
+			<p id="progress">
+				<span role="status"></span>
+				<span id="pages"></span>
+			</p>
 
-      <section id="results" aria-label="Comparison results" tabindex="-1" hidden>
-        <h2 id="result-title"></h2>
-        <ul id="sources" role="list"></ul>
-        <div class="actions">
-          <button type="button" id="edit">
-            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M17 10H3m6-6-6 6 6 6"/></svg>
-            Edit lists
-          </button>
-          <button type="button" id="download">
-            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v10m-4-4 4 4 4-4M3 13v4h14v-4"/></svg>
-            Download CSV
-          </button>
-        </div>
-        <p id="import">Import the CSV into a <a href="https://letterboxd.com/list/new/" target="_blank" rel="noopener noreferrer">new Letterboxd list</a></p>
-        <ol id="matches" role="list"></ol>
-        <button type="button" id="more">Show more films</button>
-      </section>
-    </main>
+			<section id="results" aria-label="Comparison results" tabindex="-1" hidden>
+				<h2 id="result-title"></h2>
+				<ul id="sources" role="list"></ul>
+				<div class="actions">
+					<button type="button" id="edit">
+						<svg viewBox="0 0 20 20" aria-hidden="true">
+							<path d="M17 10H3m6-6-6 6 6 6" />
+						</svg>
+						Edit lists
+					</button>
+					<button type="button" id="download">
+						<svg viewBox="0 0 20 20" aria-hidden="true">
+							<path d="M10 2v10m-4-4 4 4 4-4M3 13v4h14v-4" />
+						</svg>
+						Download CSV
+					</button>
+				</div>
+				<p id="import">
+					Import the CSV into a{' '}
+					<a href="https://letterboxd.com/list/new/" target="_blank" rel="noopener noreferrer">
+						new Letterboxd list
+					</a>
+				</p>
+				<ol id="matches" role="list"></ol>
+				<button type="button" id="more">
+					Show more films
+				</button>
+			</section>
+		</main>
 
-    <dialog aria-labelledby="how-title">
-      <form method="dialog"><button class="clear" aria-label="Close help">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 4 16 16M4 20 20 4" stroke="currentColor" stroke-width="4"/></svg>
-      </button></form>
-      <img src="/mark.svg" width="48" height="32" alt="" />
-      <h2 id="how-title">How it works</h2>
-      <p>Enter 2–{maxLists} public Letterboxd lists. Use a full link, a boxd.it link or one of these shortcuts.</p>
-      <ul role="list" aria-label="Letterboxd shortcuts">
-        <li><p>Watchlist</p><strong>holopollock</strong></li>
-        <li><p>Custom list</p><strong>holopollock/queer-indie-films</strong></li>
-        <li><p>Watched films</p><strong>holopollock/films</strong></li>
-        <li><p>Director</p><strong>director/miranda-july</strong></li>
-      </ul>
-      <p><strong>Combine</strong> keeps only films on every list, in the first list’s order. Download the CSV and use <strong>Import</strong> when creating a list on Letterboxd.</p>
-    </dialog>
-    <script src="../lib/app.ts"></script>
-  </body>
+		<dialog aria-labelledby="how-title">
+			<form method="dialog">
+				<button class="clear" aria-label="Close help">
+					<svg viewBox="0 0 24 24" aria-hidden="true">
+						<path d="m4 4 16 16M4 20 20 4" stroke="currentColor" stroke-width="4" />
+					</svg>
+				</button>
+			</form>
+			<img src="/mark.svg" width="48" height="32" alt="" />
+			<h2 id="how-title">How it works</h2>
+			<p>Enter 2–{maxLists} public Letterboxd lists. Use a full link, a boxd.it link or one of these shortcuts.</p>
+			<ul role="list" aria-label="Letterboxd shortcuts">
+				<li>
+					<p>Watchlist</p>
+					<strong>holopollock</strong>
+				</li>
+				<li>
+					<p>Custom list</p>
+					<strong>holopollock/queer-indie-films</strong>
+				</li>
+				<li>
+					<p>Watched films</p>
+					<strong>holopollock/films</strong>
+				</li>
+				<li>
+					<p>Director</p>
+					<strong>director/miranda-july</strong>
+				</li>
+			</ul>
+			<p>
+				<strong>Combine</strong> keeps only films on every list, in the first list’s order. Download the CSV and use{' '}
+				<strong>Import</strong> when creating a list on Letterboxd.
+			</p>
+		</dialog>
+		<script src="../lib/app.ts"></script>
+	</body>
 </html>

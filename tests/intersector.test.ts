@@ -1,35 +1,47 @@
-import { test } from 'node:test';
-import assert from 'node:assert/strict';
-import { csvFilename, exportCSV, intersection, letterboxd, listURL, maxPages } from '../src/lib/lists.ts';
-import { fetchPage, fetchPoster, parsePage } from '../src/lib/letterboxd.ts';
+import assert from 'node:assert/strict'
+import {test} from 'node:test'
+import {fetchPage, fetchPoster, parsePage} from '../src/lib/letterboxd.ts'
+import {csvFilename, exportCSV, intersection, letterboxd, listURL, maxPages} from '../src/lib/lists.ts'
 
-const list = letterboxd + '/alex/list/new-favorites/';
-const watchlist = letterboxd + '/alex/watchlist/';
+const list = letterboxd + '/alex/list/new-favorites/'
+const watchlist = letterboxd + '/alex/watchlist/'
 
 test('bare usernames and profile links mean watchlists', () => {
-  for (const value of ['alex', ' Alex/ ', '/alex/watchlist/', 'letterboxd.com/alex/', watchlist]) {
-    assert.equal(listURL(value), watchlist);
-  }
-  assert.equal(listURL('alex/films'), letterboxd + '/alex/films/');
-});
+	for (const value of ['alex', ' Alex/ ', '/alex/watchlist/', 'letterboxd.com/alex/', watchlist]) {
+		assert.equal(listURL(value), watchlist)
+	}
+	assert.equal(listURL('alex/films'), letterboxd + '/alex/films/')
+})
 
 test('supports full links, shorthand, director paths and case-sensitive share codes', () => {
-  for (const value of ['alex/new-favorites', 'alex/list/new-favorites/', list, list + 'page/3/?query#start']) {
-    assert.equal(listURL(value), list);
-  }
-  assert.equal(listURL('boxd.it/AbC2/?s=test'), 'https://boxd.it/AbC2');
-  assert.equal(listURL('director/miranda-july'), letterboxd + '/director/miranda-july/');
-});
+	for (const value of ['alex/new-favorites', 'alex/list/new-favorites/', list, list + 'page/3/?query#start']) {
+		assert.equal(listURL(value), list)
+	}
+	assert.equal(listURL('boxd.it/AbC2/?s=test'), 'https://boxd.it/AbC2')
+	assert.equal(listURL('director/miranda-july'), letterboxd + '/director/miranda-july/')
+})
 
 test('rejects invalid sources, unsupported paths and page numbers before fetching', async () => {
-  for (const value of ['', 'https://example.org/a', 'https://localhost', 'https://letterboxd.com.example.com/user',
-    'letterboxd.com/film/some-film/', 'a/b/c', '../admin', 'alex/list/%2Fother', 'boxd.it/a/b']) {
-    assert.equal(listURL(value), null);
-  }
-  for (const n of [0, 0.5, maxPages + 1]) {
-    await assert.rejects(fetchPage('alex', n, async () => assert.fail()), /username/);
-  }
-});
+	for (const value of [
+		'',
+		'https://example.org/a',
+		'https://localhost',
+		'https://letterboxd.com.example.com/user',
+		'letterboxd.com/film/some-film/',
+		'a/b/c',
+		'../admin',
+		'alex/list/%2Fother',
+		'boxd.it/a/b',
+	]) {
+		assert.equal(listURL(value), null)
+	}
+	for (const n of [0, 0.5, maxPages + 1]) {
+		await assert.rejects(
+			fetchPage('alex', n, async () => assert.fail()),
+			/username/,
+		)
+	}
+})
 
 const html = `
   <meta property="og:title" content="Old &amp; new">
@@ -41,110 +53,132 @@ const html = `
   <div class="sidebar"><div data-item-slug="unrelated"></div></div>
   <div class="pagination"><a class="next" href="/alex/list/new-favorites/page/2/">Next</a>
     <li class="paginate-page"><a>4</a></li>
-  </div>`;
+  </div>`
 
 test('reads just the list grid with old and new poster markup, preserving distinct releases', () => {
-  const page = parsePage(html, list, 1);
-  assert.equal(page.name, 'Old & new');
-  assert.equal(page.next, true);
-  assert.equal(page.pages, 4);
-  assert.deepEqual(page.films, [
-    { slug: 'possession', title: 'Possession', year: '1981' },
-    { slug: 'possession-2002', title: 'Possession', year: '' },
-    { slug: 'film:609407', title: 'Tender', year: '2019' }
-  ]);
-});
+	const page = parsePage(html, list, 1)
+	assert.equal(page.name, 'Old & new')
+	assert.equal(page.next, true)
+	assert.equal(page.pages, 4)
+	assert.deepEqual(page.films, [
+		{slug: 'possession', title: 'Possession', year: '1981'},
+		{slug: 'possession-2002', title: 'Possession', year: ''},
+		{slug: 'film:609407', title: 'Tender', year: '2019'},
+	])
+})
 
 test('follows short links and requests the next page of the resolved list', async () => {
-  const calls: string[] = [];
-  const request: typeof fetch = async (url, options) => {
-    calls.push(String(url));
-    assert.equal(options?.redirect, 'manual');
-    return calls.length === 1 ? Response.redirect(list, 302) : new Response(html);
-  };
-  const first = await fetchPage('boxd.it/AbC', 1, request);
-  await fetchPage(first.source, 2, request);
-  assert.deepEqual(calls, ['https://boxd.it/AbC', list, list + 'page/2/']);
-});
+	const calls: string[] = []
+	const request: typeof fetch = async (url, options) => {
+		calls.push(String(url))
+		assert.equal(options?.redirect, 'manual')
+		return calls.length === 1 ? Response.redirect(list, 302) : new Response(html)
+	}
+	const first = await fetchPage('boxd.it/AbC', 1, request)
+	await fetchPage(first.source, 2, request)
+	assert.deepEqual(calls, ['https://boxd.it/AbC', list, list + 'page/2/'])
+})
 
 test('does not follow off-site redirects or treat private pages as empty', async () => {
-  await assert.rejects(fetchPage('boxd.it/AbC', 1, async () => Response.redirect('https://example.com')), /supported/);
-  await assert.rejects(fetchPage('alex', 1, async () => new Response('', { status: 404 })), /private/);
-  assert.throws(() => parsePage('<html>Unavailable</html>', watchlist, 1), /No films/);
-  assert.deepEqual(parsePage('<body>Watchlist is empty</body>', watchlist, 1).films, []);
-});
+	await assert.rejects(
+		fetchPage('boxd.it/AbC', 1, async () => Response.redirect('https://example.com')),
+		/supported/,
+	)
+	await assert.rejects(
+		fetchPage('alex', 1, async () => new Response('', {status: 404})),
+		/private/,
+	)
+	assert.throws(() => parsePage('<html>Unavailable</html>', watchlist, 1), /No films/)
+	assert.deepEqual(parsePage('<body>Watchlist is empty</body>', watchlist, 1).films, [])
+})
 
-const poster = 'https://a.ltrbxd.com/resized/film-poster/8/1/2/0/1/5/812015-close-0-600-0-900-crop.jpg?v=06927afaf8';
+const poster = 'https://a.ltrbxd.com/resized/film-poster/8/1/2/0/1/5/812015-close-0-600-0-900-crop.jpg?v=06927afaf8'
 const moviePage = (image: string) =>
-  '<script type="application/ld+json">' + JSON.stringify({ '@type': 'Movie', image }) + '</script>';
+	'<script type="application/ld+json">' + JSON.stringify({'@type': 'Movie', image}) + '</script>'
 
 test('reads the public film page when the poster API is forbidden on Vercel', async () => {
-  const calls: string[] = [];
-  const result = await fetchPoster('film:812015', async (url, options) => {
-    assert.equal(options?.redirect, 'manual');
-    calls.push(String(url));
-    if (String(url).includes('/poster/')) return new Response(null, { status: 403 });
-    if (calls.length === 1) return Response.redirect(letterboxd + '/film/close-2022/', 301);
-    return new Response(`
+	const calls: string[] = []
+	const result = await fetchPoster('film:812015', async (url, options) => {
+		assert.equal(options?.redirect, 'manual')
+		calls.push(String(url))
+		if (String(url).includes('/poster/')) return new Response(null, {status: 403})
+		if (calls.length === 1) return Response.redirect(letterboxd + '/film/close-2022/', 301)
+		return new Response(`
       <meta property="og:image" content="https://a.ltrbxd.com/resized/banner.jpg">
       <script type="application/ld+json">{"@type":"BreadcrumbList"}</script>
       <script type="application/ld+json">
         /* <![CDATA[ */
         {"image":"${poster}","@type":"Movie"}
         /* ]]> */
-      </script>`);
-  });
-  assert.deepEqual(calls, [letterboxd + '/film/film:812015/', letterboxd + '/film/close-2022/']);
-  assert.equal(result, poster.replace('-0-600-0-900-', '-0-125-0-187-'));
-});
+      </script>`)
+	})
+	assert.deepEqual(calls, [letterboxd + '/film/film:812015/', letterboxd + '/film/close-2022/'])
+	assert.equal(result, poster.replace('-0-600-0-900-', '-0-125-0-187-'))
+})
 
 test('handles plain Movie data and distinguishes upstream errors from missing posters', async () => {
-  const image = 'https://a.ltrbxd.com/resized/sm/upload/poster.jpg';
-  assert.equal(await fetchPoster('movie', async () => new Response(moviePage(image))), image);
-  for (const status of [403, 429, 500]) {
-    await assert.rejects(fetchPoster('movie', async () => new Response(null, { status })), { status: 502 });
-  }
-});
+	const image = 'https://a.ltrbxd.com/resized/sm/upload/poster.jpg'
+	assert.equal(await fetchPoster('movie', async () => new Response(moviePage(image))), image)
+	for (const status of [403, 429, 500]) {
+		await assert.rejects(
+			fetchPoster('movie', async () => new Response(null, {status})),
+			{status: 502},
+		)
+	}
+})
 
 test('rejects invalid poster requests, external redirects and unavailable artwork', async () => {
-  for (const slug of ['', '../alex', 'film:1?other', 'one/two', 'a'.repeat(513)]) {
-    assert.equal(await fetchPoster(slug, async () => assert.fail()), null);
-  }
-  for (const response of [
-    Response.redirect('https://example.org/film/other/'),
-    new Response(null, { status: 404 }),
-    new Response('<script type="application/ld+json">unreadable</script>'),
-    new Response('<script type="application/ld+json">{"@type":"Movie"}</script>'),
-    new Response(moviePage('https://a.ltrbxd.com.example.org/resized/poster.jpg')),
-    new Response(moviePage('https://a.ltrbxd.com/other')),
-    new Response(moviePage('invalid')),
-  ]) {
-    assert.equal(await fetchPoster('movie', async () => response), null);
-  }
-});
+	for (const slug of ['', '../alex', 'film:1?other', 'one/two', 'a'.repeat(513)]) {
+		assert.equal(await fetchPoster(slug, async () => assert.fail()), null)
+	}
+	for (const response of [
+		Response.redirect('https://example.org/film/other/'),
+		new Response(null, {status: 404}),
+		new Response('<script type="application/ld+json">unreadable</script>'),
+		new Response('<script type="application/ld+json">{"@type":"Movie"}</script>'),
+		new Response(moviePage('https://a.ltrbxd.com.example.org/resized/poster.jpg')),
+		new Response(moviePage('https://a.ltrbxd.com/other')),
+		new Response(moviePage('invalid')),
+	]) {
+		assert.equal(await fetchPoster('movie', async () => response), null)
+	}
+})
 
 test('keeps shared films once in first-list order across all sources', () => {
-  const [a,b,c] = parsePage(html, list, 1).films;
-  assert.deepEqual(intersection([[c,a,a,b], [a,c,b], [a,c]]), [c,a]);
-  assert.deepEqual(intersection([[a], [b]]), []);
-  assert.deepEqual(intersection([[a], []]), []);
-});
+	const [a, b, c] = parsePage(html, list, 1).films
+	assert.deepEqual(
+		intersection([
+			[c, a, a, b],
+			[a, c, b],
+			[a, c],
+		]),
+		[c, a],
+	)
+	assert.deepEqual(intersection([[a], [b]]), [])
+	assert.deepEqual(intersection([[a], []]), [])
+})
 
 test('exports an exact Letterboxd URI with quoted title and year', () => {
-  assert.equal(exportCSV([{slug: 'movie', title: 'Movie, "One"', year: '2020'}]),
-    'LetterboxdURI,Title,Year\r\nhttps://letterboxd.com/film/movie/,"Movie, ""One""",2020\r\n');
-});
+	assert.equal(
+		exportCSV([{slug: 'movie', title: 'Movie, "One"', year: '2020'}]),
+		'LetterboxdURI,Title,Year\r\nhttps://letterboxd.com/film/movie/,"Movie, ""One""",2020\r\n',
+	)
+})
 
 test('names downloads after the inputs in order, without URL or pagination details', () => {
-  assert.equal(csvFilename([' holopollock ', 'QJack']), 'holopollock-QJack-intercepted.csv');
-  assert.equal(csvFilename(['https://www.letterboxd.com/QJack/watchlist/?x=1', list + 'page/3/#top']),
-    'QJack-alex-new-favorites-intercepted.csv');
-  assert.equal(csvFilename(['alex/new-favorites', 'director/miranda-july', 'sam/films']),
-    'alex-new-favorites-director-miranda-july-sam-films-intercepted.csv');
-});
+	assert.equal(csvFilename([' holopollock ', 'QJack']), 'holopollock-QJack-intercepted.csv')
+	assert.equal(
+		csvFilename(['https://www.letterboxd.com/QJack/watchlist/?x=1', list + 'page/3/#top']),
+		'QJack-alex-new-favorites-intercepted.csv',
+	)
+	assert.equal(
+		csvFilename(['alex/new-favorites', 'director/miranda-july', 'sam/films']),
+		'alex-new-favorites-director-miranda-july-sam-films-intercepted.csv',
+	)
+})
 
 test('long list names leave room for all six inputs and the CSV suffix', () => {
-  const name = csvFilename(['a', 'b', 'c', 'd', 'e', 'f'].map(user => user + '/' + 'x'.repeat(400)));
-  assert.ok(name.length <= 255);
-  assert.match(name, /^a-x+-b-x+-c-x+-d-x+-e-x+-f-x+-intercepted\.csv$/);
-});
+	const name = csvFilename(['a', 'b', 'c', 'd', 'e', 'f'].map((user) => user + '/' + 'x'.repeat(400)))
+	assert.ok(name.length <= 255)
+	assert.match(name, /^a-x+-b-x+-c-x+-d-x+-e-x+-f-x+-intercepted\.csv$/)
+})

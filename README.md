@@ -8,14 +8,14 @@ Enter `holopollock/shocktober-2022` and `holopollock/full-shocktober-2022`, then
 
 The filename uses the inputs in order. Comparing the watchlists `holopollock` and `QJack` produces `holopollock-QJack-intercepted.csv`. Custom lists include the owner and list name. Short links use the list they resolve to.
 
-| Input | Example |
-| --- | --- |
-| Watchlist | `holopollock` or `holopollock/watchlist` |
-| Custom list | `holopollock/queer-indie-films` |
-| Watched films | `holopollock/films` |
-| Director | `director/miranda-july` |
-| Full URL | `https://letterboxd.com/holopollock/list/shocktober-2022/` |
-| Short link | `https://boxd.it/ijB2Y` |
+| Input         | Example                                                    |
+| ------------- | ---------------------------------------------------------- |
+| Watchlist     | `holopollock` or `holopollock/watchlist`                   |
+| Custom list   | `holopollock/queer-indie-films`                            |
+| Watched films | `holopollock/films`                                        |
+| Director      | `director/miranda-july`                                    |
+| Full URL      | `https://letterboxd.com/holopollock/list/shocktober-2022/` |
+| Short link    | `https://boxd.it/ijB2Y`                                    |
 
 ## Development
 
