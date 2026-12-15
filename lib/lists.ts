@@ -15,6 +15,11 @@ export type FilmPage = {
 export const letterboxd = 'https://letterboxd.com'
 export const maxLists = 6
 export const maxPages = 500
+export const inputHint = 'Use a username, username/list-name, actor/name, director/name or a public Letterboxd link.'
+
+export function filmographyRole(source: string) {
+	return source.match(/^https:\/\/letterboxd\.com\/(actor|director)\/[a-z0-9_-]+\/$/)?.[1]
+}
 
 function inputPath(raw: string) {
 	return raw
@@ -44,9 +49,10 @@ export function listURL(input: string): string | null {
 	const parts = pathParts(path)
 	if (!parts.every((part) => /^[a-z0-9_-]+$/i.test(part))) return null
 	const [user, section, slug] = parts.map((part) => part.toLowerCase())
-	if (parts.length === 2 && user === 'director') return letterboxd + '/director/' + section + '/'
-	if (['film', 'films', 'actor', 'director', 'lists', 'list', 'reviews', 'members', 'search', 'journal'].includes(user))
-		return null
+	if (user === 'actor' || user === 'director') {
+		return parts.length === 2 ? letterboxd + '/' + user + '/' + section + '/' : null
+	}
+	if (['film', 'films', 'lists', 'list', 'reviews', 'members', 'search', 'journal'].includes(user)) return null
 
 	const member = letterboxd + '/' + user + '/'
 	if (parts.length === 1 || (parts.length === 2 && section === 'watchlist')) return member + 'watchlist/'

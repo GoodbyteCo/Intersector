@@ -1,4 +1,16 @@
-import {csvFilename, exportCSV, filmURL, intersection, listURL, maxLists, type Film, type FilmPage} from './lists'
+import {
+	csvFilename,
+	exportCSV,
+	filmURL,
+	inputHint,
+	intersection,
+	filmographyRole,
+	listURL,
+	maxLists,
+	type Film,
+	type FilmPage,
+} from './lists'
+import {mobileSaveHelp} from './save-help'
 
 const form = document.querySelector<HTMLFormElement>('#compare')!
 const fields = form.querySelector('fieldset')!
@@ -22,8 +34,11 @@ help.addEventListener('click', (event) => {
 	if (event.target === help && !help.matches(':hover')) help.close()
 })
 
-const inputs = () => Array.from(lists.querySelectorAll('input'))
+const inputs = () => Array.from(lists.querySelectorAll<HTMLInputElement>('.field input'))
 const errorFor = (input: HTMLInputElement) => input.closest('.entry')!.querySelector('.error')!
+const savedFor = (input: HTMLInputElement) => input.closest('.entry')!.querySelector('.saved')
+const pickerFor = (input: HTMLInputElement) => savedFor(input)?.querySelector('input')
+const selectedPages = new WeakMap<HTMLInputElement, Promise<FilmPage | null>>()
 function resetError(input: HTMLInputElement) {
 	input.removeAttribute('aria-invalid')
 	errorFor(input).textContent = ''
@@ -59,13 +74,17 @@ function labelFields() {
 	})
 }
 lists.addEventListener('input', (event) => {
-	resetError(event.target as HTMLInputElement)
+	const field = event.target as HTMLInputElement
+	const input = field.closest('.entry')!.querySelector<HTMLInputElement>('.field input')!
+	if (field === input) savedFor(input)?.remove()
+	resetError(input)
 	status.textContent = ''
 })
 add.addEventListener('click', () => {
 	if (inputs().length >= maxLists) return
 	status.textContent = ''
 	const field = lists.firstElementChild!.cloneNode(true) as HTMLElement
+	field.querySelector('.saved')?.remove()
 	const input = field.querySelector('input')!
 	resetError(input)
 	input.value = ''
@@ -75,7 +94,7 @@ add.addEventListener('click', () => {
 	focusList(input)
 })
 lists.addEventListener('click', (event) => {
-	const button = (event.target as Element).closest('button')
+	const button = (event.target as Element).closest('.clear')
 	if (!button) return
 	status.textContent = ''
 	const input = button.previousElementSibling as HTMLInputElement
@@ -85,6 +104,7 @@ lists.addEventListener('click', (event) => {
 		labelFields()
 		focusList(all[all.indexOf(input) + 1] || all[all.length - 2])
 	} else {
+		savedFor(input)?.remove()
 		resetError(input)
 		input.value = ''
 		focusList(input)
@@ -93,11 +113,115 @@ lists.addEventListener('click', (event) => {
 
 type Source = Pick<FilmPage, 'name' | 'source' | 'films'>
 
+let nextPickerId = 0
+function offerSavedPage(input: HTMLInputElement, source: string) {
+	const existing = pickerFor(input)
+	if (existing) return existing
+
+	const controls = document.createElement('div')
+	controls.className = 'saved'
+	const path = new URL(source).pathname.slice(1, -1)
+	const link = linkTo(source, path)
+	// Browsers can ignore download on cross-origin links. Keep the new-tab fallback.
+	link.download = path.replace('/', '-') + '.html'
+	const instructions = document.createElement('p')
+	instructions.id = 'save-help-' + ++nextPickerId
+	const mobile = mobileSaveHelp(
+		navigator.userAgent,
+		navigator.maxTouchPoints,
+		matchMedia('(pointer: coarse) and (hover: none)').matches,
+	)
+	instructions.append('Letterboxd blocked automatic loading. ')
+	if (mobile) {
+		link.className = 'touch-link'
+		instructions.append(mobile.action, ' ', link)
+	} else {
+		instructions.append(
+			'Save ',
+			link,
+			' as HTML. In Chrome, Alt-click the link (Option-click on Mac). If the page opens, use Save Page As.',
+		)
+	}
+	const picker = document.createElement('input')
+	picker.type = 'file'
+	picker.accept = '.html,.htm'
+	picker.setAttribute('aria-label', 'Choose saved HTML for ' + path)
+	const feedback = document.createElement('p')
+	feedback.id = 'save-status-' + nextPickerId
+	feedback.setAttribute('role', 'status')
+	const remove = document.createElement('button')
+	remove.type = 'button'
+	remove.textContent = 'Remove file'
+	remove.setAttribute('aria-label', 'Remove file for ' + path)
+	remove.addEventListener('click', () => {
+		status.textContent = ''
+		picker.value = ''
+		reset()
+		picker.focus()
+	})
+
+	function reset() {
+		selectedPages.delete(picker)
+		instructions.hidden = false
+		picker.setAttribute('aria-describedby', instructions.id + ' ' + feedback.id)
+		picker.removeAttribute('aria-invalid')
+		feedback.className = ''
+		feedback.textContent = mobile
+			? 'Choose the HTML file from ' + mobile.location + ' (up to 8 MB). It stays on this device.'
+			: 'Choose the saved HTML file (up to 8 MB). It stays on this device.'
+		remove.hidden = true
+	}
+	reset()
+	picker.addEventListener('change', () => {
+		reset()
+		const file = picker.files?.[0]
+		if (!file) return
+		remove.hidden = false
+		feedback.textContent = 'Checking the saved page…'
+		selectedPages.set(picker, check(file))
+	})
+
+	async function check(file: File) {
+		try {
+			const {readSavedFilmography} = await import('./saved-filmography')
+			const page = await readSavedFilmography(file, source)
+			if (picker.files?.[0] !== file) return null
+			instructions.hidden = true
+			picker.setAttribute('aria-describedby', feedback.id)
+			feedback.className = 'ready'
+			const count = page.films.length
+			feedback.textContent = count + (count === 1 ? ' film' : ' films') + ' ready to combine.'
+			return page
+		} catch (error) {
+			if (picker.files?.[0] !== file) return null
+			picker.setAttribute('aria-invalid', 'true')
+			feedback.className = 'error'
+			feedback.textContent =
+				error instanceof Error && error.constructor === Error
+					? error.message
+					: 'Could not check the file. Choose it again or reload the page.'
+			return null
+		}
+	}
+
+	controls.append(instructions, picker, remove, feedback)
+	if (mobile) {
+		const fallback = document.createElement('details')
+		const summary = document.createElement('summary')
+		summary.textContent = mobile.summary
+		fallback.append(summary, mobile.details)
+		controls.append(fallback)
+	}
+	input.closest('.entry')!.append(controls)
+	return picker
+}
+
 async function readList(source: string, signal: AbortSignal, report: (count: number, pages: number) => void) {
 	const list: Source = {source, name: '', films: []}
 	for (let page = 1; ; page++) {
 		const params = new URLSearchParams({source: list.source, page: String(page)})
 		const response = await fetch('/api/films?' + params, {signal})
+		if (response.status === 403 && filmographyRole(source)) return null
 		const data: FilmPage & {error?: string} = await response.json()
 		if (!response.ok) throw new Error(data.error || 'Could not load the list. Try again later.')
 		list.source = data.source
@@ -129,13 +253,7 @@ form.addEventListener('submit', async (event) => {
 	const urls: string[] = []
 	for (const input of all) {
 		const url = listURL(input.value)
-		if (!url)
-			return invalid(
-				input,
-				input.value.trim()
-					? 'Use a username, username/list-name or public Letterboxd link.'
-					: 'Enter a username or list link.',
-			)
+		if (!url) return invalid(input, input.value.trim() ? inputHint : 'Enter a username, link or shortcut.')
 		urls.push(url)
 	}
 
@@ -148,9 +266,35 @@ form.addEventListener('submit', async (event) => {
 		status.textContent = 'Reading lists…'
 	}, 300)
 	const totals = new Map(urls.map((url) => [url, {count: 0, pages: 1}]))
-	const jobs = new Map<string, Promise<Source>>()
+	const jobs = new Map<string, Promise<Source | null>>()
 	let failed: HTMLInputElement | undefined
 	try {
+		// Validate each selected file before sharing results for duplicate URLs.
+		const pickers = all.map(pickerFor)
+		for (const [i, picker] of pickers.entries()) {
+			if (!picker) continue
+			const saved = selectedPages.get(picker)
+			if (!saved) continue
+			const page = await saved
+			if (controller.signal.aborted) return
+			if (!page) {
+				fields.disabled = false
+				status.textContent = ''
+				picker.focus()
+				return
+			}
+			jobs.set(urls[i], saved)
+			totals.set(urls[i], {count: 1, pages: 1})
+		}
+		if (jobs.size) {
+			const missing = pickers.findIndex((picker, i) => picker && !jobs.has(urls[i]))
+			if (missing >= 0) {
+				fields.disabled = false
+				status.textContent = 'Choose the saved page for List ' + (missing + 1) + '.'
+				pickers[missing]!.focus()
+				return
+			}
+		}
 		const loaded = await Promise.all(
 			urls.map((url, index) => {
 				const cached = jobs.get(url)
@@ -170,6 +314,15 @@ form.addEventListener('submit', async (event) => {
 			}),
 		)
 		if (!controller.signal.aborted) {
+			if (!loaded.every((list) => list !== null)) {
+				fields.disabled = false
+				status.textContent = ''
+				loaded.forEach((list, i) => {
+					if (!list) offerSavedPage(all[i], urls[i])
+				})
+				pickerFor(all[loaded.indexOf(null)])!.focus()
+				return
+			}
 			const names = loaded.map((list, i) => (urls[i].startsWith('https://boxd.it/') ? list.source : all[i].value))
 			filename = csvFilename(names)
 			showResults(loaded)

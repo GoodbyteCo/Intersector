@@ -1,8 +1,8 @@
 ---
 import '@fontsource-variable/figtree'
 import {getImage} from 'astro:assets'
-import socialImage from '../public/intersector.png'
 import {maxLists} from '../lib/lists'
+import socialImage from '../public/intersector.png'
 
 const title = 'Intersector · Compare Letterboxd lists'
 const description =
@@ -18,7 +18,7 @@ const twitterImage = await getImage({
 	format: 'png',
 })
 
-const examples = ['holopollock', 'director/miranda-july']
+const examples = ['holopollock', 'qjack']
 ---
 
 <!doctype html>
@@ -83,8 +83,8 @@ const examples = ['holopollock', 'director/miranda-july']
 			<form id="compare" novalidate autocomplete="off">
 				<fieldset>
 					<legend id="formats">
-						<span class="sr-only">Find films on every list. </span>Enter 2–{maxLists} public Letterboxd links or
-						usernames.
+						<span class="sr-only">Find films on every list. </span>Enter 2–{maxLists} public Letterboxd links, usernames
+						or shortcuts.
 					</legend>
 					<div id="lists">
 						{examples.map((example, index) => (
@@ -190,6 +190,10 @@ const examples = ['holopollock', 'director/miranda-july']
 				<li>
 					<p>Director</p>
 					<strong>director/miranda-july</strong>
+				</li>
+				<li>
+					<p>Actor</p>
+					<strong>actor/miranda-july</strong>
 				</li>
 			</ul>
 			<p>
@@ -353,7 +357,7 @@ const examples = ['holopollock', 'director/miranda-july']
 	.field:has([aria-invalid='true']) {
 		box-shadow: 0 0 0 2px #ff9d82;
 	}
-	input {
+	.field input {
 		background: none;
 		min-width: 0;
 		flex: 1;
@@ -479,6 +483,79 @@ const examples = ['holopollock', 'director/miranda-july']
 		margin-top: 0.75rem;
 		color: #ffb195;
 		line-height: 1.4;
+	}
+	.saved {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 10px 14px;
+		margin-top: 14px;
+		line-height: 1.4;
+		overflow-wrap: anywhere;
+	}
+	.saved p,
+	.saved details {
+		flex-basis: 100%;
+	}
+	.saved a {
+		color: #84cfff;
+	}
+	.saved .touch-link {
+		display: flex;
+		align-items: center;
+		min-height: 44px;
+		margin-top: 6px;
+		padding: 6px 12px;
+		background: #222a34;
+		border: 1px solid #435262;
+		border-radius: 6px;
+		font-weight: 650;
+	}
+	.saved summary {
+		padding-block: 10px;
+		min-height: 44px;
+		cursor: pointer;
+		font-weight: 650;
+	}
+	.saved .ready + details {
+		display: none;
+	}
+	.saved [role='status'] {
+		margin: 0;
+		font-size: 0.95rem;
+	}
+	.saved [role='status']:not(.error, .ready) {
+		color: var(--muted);
+	}
+	.saved .ready {
+		color: #89e4ba;
+		font-weight: 650;
+	}
+	.saved button {
+		font-weight: 650;
+		text-decoration: underline;
+		text-underline-offset: 3px;
+		min-height: 42px;
+	}
+	.saved input {
+		flex: 1 1 14rem;
+		min-width: min(14rem, 100%);
+		max-width: 100%;
+	}
+	.saved input:focus-visible {
+		outline: 3px solid #84cfff;
+		outline-offset: 3px;
+	}
+	.saved input::file-selector-button {
+		background: var(--paper);
+		color: var(--ink);
+		border: 0;
+		border-radius: 5px;
+		margin-right: 10px;
+		padding: 10px 14px;
+		font: inherit;
+		font-weight: 700;
+		cursor: pointer;
 	}
 	#help {
 		position: absolute;

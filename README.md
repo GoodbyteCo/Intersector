@@ -14,8 +14,23 @@ The filename uses the inputs in order. Comparing the watchlists `holopollock` an
 | Custom list   | `holopollock/queer-indie-films`                            |
 | Watched films | `holopollock/films`                                        |
 | Director      | `director/miranda-july`                                    |
+| Actor         | `actor/miranda-july`                                       |
 | Full URL      | `https://letterboxd.com/holopollock/list/shocktober-2022/` |
 | Short link    | `https://boxd.it/ijB2Y`                                    |
+
+Compare `director/miranda-july` with `actor/miranda-july` to find films Miranda July both directed and appeared in. You can also paste either filmography’s full Letterboxd URL.
+
+If Letterboxd blocks automatic loading, replace the shortcut with a link to a public Letterboxd list of the same films, or choose a saved HTML file under the matching field.
+
+- On iPhone or iPad, Safari may only preview the linked page. To get the HTML, touch and hold the link and use **Share** to send it to a computer. Open the page there, save it as HTML and put the file in iCloud Drive. In Intersector, choose it from **Files**.
+- On Android, touch and hold the link in Chrome. If **Download link** appears, choose it and look in **Downloads**.
+- In desktop Chrome, **Alt-click** the link (**Option-click** on Mac). If the page opens in a new tab, use **Save Page As** and select **HTML only**.
+
+The file picker accepts `.html` and `.htm` files. A copied link, PDF or web archive won’t work as a saved HTML file.
+
+Intersector checks the file on your device as soon as you select it. If you picked the wrong page, choose another file or use **Remove file** to start over. When each saved page shows its film count, press **Combine**.
+
+Only complete single-page filmographies up to 8 MB are supported. For a longer filmography, add all the films to a public Letterboxd list and use that list’s link.
 
 ## Development
 
@@ -29,6 +44,8 @@ npm run dev
 The local site runs at [localhost:3000](http://localhost:3000). Run `npm test` for offline tests, `npm run check` for type checking and `npm run build` for Vercel’s build output.
 
 ## How it works
+
+The saved-page importer checks the file size, extension, reported type, UTF-8 encoding and document structure. It parses the HTML locally without rendering it, checks the filmography URL and credit count, and keeps only cleaned text and validated film identifiers. The checks cannot prove who created a file. Save the page directly from Letterboxd.
 
 Astro prerenders the form. The browser requests one public Letterboxd page at a time from `/api/films` for each list. The endpoint validates input and redirects, reads the film grid and pagination with Cheerio, and returns JSON. The browser intersects film slugs and creates the CSV locally. No database, API key or Letterboxd login is needed.
 
