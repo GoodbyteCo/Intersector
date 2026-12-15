@@ -1,4 +1,9 @@
-export type Film = {slug: string; title: string; year: string}
+export type Film = {
+	slug: string
+	title: string
+	year: string
+	poster?: string | {id: string; version: string}
+}
 export type FilmPage = {
 	source: string
 	name: string
@@ -55,9 +60,18 @@ export function intersection(lists: Film[][]): Film[] {
 	if (!lists.length) return []
 	const first = new Map(lists[0].map((film) => [film.slug, film]))
 	for (const list of lists.slice(1)) {
-		const slugs = new Set(list.map((film) => film.slug))
-		for (const slug of first.keys()) {
-			if (!slugs.has(slug)) first.delete(slug)
+		const others = new Map(list.map((film) => [film.slug, film]))
+		for (const [slug, film] of first) {
+			const match = others.get(slug)
+			if (!match) {
+				first.delete(slug)
+				continue
+			}
+			// Keep the first list's title and order, but prefer a published URL to a filename guess.
+			if (typeof film.poster === 'string') continue
+			if (match.poster && (!film.poster || typeof match.poster === 'string')) {
+				first.set(slug, {...film, poster: match.poster})
+			}
 		}
 	}
 	return [...first.values()]

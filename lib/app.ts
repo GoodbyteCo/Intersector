@@ -201,6 +201,15 @@ function linkTo(url: string, ...content: (string | Node)[]) {
 	return link
 }
 
+function listPoster({poster, slug, year}: Film) {
+	if (!poster || typeof poster === 'string') return poster
+	// Standard filenames use the film ID in both the directories and the
+	// filename. A release year added to disambiguate the slug is omitted.
+	const {id, version} = poster
+	const name = year && slug.endsWith('-' + year) ? slug.slice(0, -5) : slug
+	return `https://a.ltrbxd.com/resized/film-poster/${id.split('').join('/')}/${id}-${name}-0-125-0-187-crop.jpg?v=${version}`
+}
+
 function filmPoster(film: Film) {
 	const poster = document.createElement('img')
 	poster.alt = ''
@@ -208,15 +217,23 @@ function filmPoster(film: Film) {
 	poster.height = 90
 	poster.loading = 'lazy'
 	poster.referrerPolicy = 'no-referrer'
-	poster.addEventListener(
-		'error',
-		() => {
-			poster.className = 'unavailable'
-			poster.src = '/mark.svg'
-		},
-		{once: true},
-	)
-	poster.src = '/api/poster?slug=' + encodeURIComponent(film.slug)
+	// Renamed films and uploaded artwork can have unrelated filenames.
+	const lookup = () => {
+		poster.addEventListener(
+			'error',
+			() => {
+				poster.className = 'unavailable'
+				poster.src = '/mark.svg'
+			},
+			{once: true},
+		)
+		poster.src = '/api/poster?slug=' + encodeURIComponent(film.slug)
+	}
+	const url = listPoster(film)
+	if (url) {
+		poster.addEventListener('error', lookup, {once: true})
+		poster.src = url
+	} else lookup()
 	return poster
 }
 
