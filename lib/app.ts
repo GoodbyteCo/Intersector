@@ -208,11 +208,8 @@ function offerSavedPage(input: HTMLInputElement, source: string) {
 	if (mobile) {
 		const fallback = document.createElement('details')
 		const summary = document.createElement('summary')
-		summary.textContent = 'No HTML download option?'
-		fallback.append(
-			summary,
-			'PDFs and web archives won’t work. Save the HTML on a computer and transfer it to this device, or paste a link to a public Letterboxd list of the films.',
-		)
+		summary.textContent = mobile.summary
+		fallback.append(summary, mobile.details)
 		controls.append(fallback)
 	}
 	input.closest('.entry')!.append(controls)

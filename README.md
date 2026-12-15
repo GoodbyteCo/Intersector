@@ -20,13 +20,13 @@ The filename uses the inputs in order. Comparing the watchlists `holopollock` an
 
 Compare `director/miranda-july` with `actor/miranda-july` to find films Miranda July both directed and appeared in. You can also paste either filmography’s full Letterboxd URL.
 
-If Letterboxd blocks automatic loading, save the linked filmography as HTML and choose the saved file under the matching field.
+If Letterboxd blocks automatic loading, replace the shortcut with a link to a public Letterboxd list of the same films, or choose a saved HTML file under the matching field.
 
-- On iPhone or iPad, touch and hold the link in Safari. Choose **Download Linked File** if available, then look in **Files → Downloads**.
-- On Android, touch and hold the link in Chrome. Choose **Download link** and look in **Downloads**.
+- On iPhone or iPad, Safari may only preview the linked page. To get the HTML, touch and hold the link and use **Share** to send it to a computer. Open the page there, save it as HTML and put the file in iCloud Drive. In Intersector, choose it from **Files**.
+- On Android, touch and hold the link in Chrome. If **Download link** appears, choose it and look in **Downloads**.
 - In desktop Chrome, **Alt-click** the link (**Option-click** on Mac). If the page opens in a new tab, use **Save Page As** and select **HTML only**.
 
-If your browser only offers a PDF or web archive, save the HTML on a computer and transfer it to your device. You can also paste a link to a public Letterboxd list of the films.
+The file picker accepts `.html` and `.htm` files. A copied link, PDF or web archive won’t work as a saved HTML file.
 
 Intersector checks the file on your device as soon as you select it. If you picked the wrong page, choose another file or use **Remove file** to start over. When each saved page shows its film count, press **Combine**.
 
