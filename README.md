@@ -20,7 +20,9 @@ The filename uses the inputs in order. Comparing the watchlists `holopollock` an
 
 Compare `director/miranda-july` with `actor/miranda-july` to find films Miranda July both directed and appeared in. You can also paste either filmography’s full Letterboxd URL.
 
-If Letterboxd blocks automatic loading, follow the **Open** link below the affected field. Save the unfiltered page as HTML and choose that file under the same field. Intersector checks the file on your device as soon as you select it. If you picked the wrong page, choose another file or use **Remove file** to start over. When each saved page shows its film count, press **Combine**.
+If Letterboxd blocks automatic loading, save the linked filmography as HTML. In desktop Chrome, **Alt-click** the link (**Option-click** on Mac) to download it directly. Browsers can ignore a download request for another site. If the page opens in a new tab, use **Save Page As** and select **HTML only**. Choose the saved file under the matching field.
+
+Intersector checks the file on your device as soon as you select it. If you picked the wrong page, choose another file or use **Remove file** to start over. When each saved page shows its film count, press **Combine**.
 
 Only complete single-page filmographies up to 8 MB are supported. For a longer filmography, add all the films to a public Letterboxd list and use that list’s link.
 
@@ -38,6 +40,8 @@ The local site runs at [localhost:3000](http://localhost:3000). Run `npm test` f
 ## How it works
 
 Astro prerenders the form. The browser requests one public Letterboxd page at a time from `/api/films` for each list. The endpoint validates input and redirects, reads the film grid and pagination with Cheerio, and returns JSON. The browser intersects film slugs and creates the CSV locally. No database, API key or Letterboxd login is needed.
+
+The saved-page importer checks the file size, extension, reported type, UTF-8 encoding and document structure. It parses the HTML locally without rendering it, checks the filmography URL and credit count, and keeps only cleaned text and validated film identifiers. The checks cannot prove who created a file. Save the page directly from Letterboxd.
 
 The browser loads poster thumbnails as you scroll through the matches. `/api/poster` looks up each thumbnail on Letterboxd and redirects to its image host. Missing artwork leaves the film link and CSV available.
 

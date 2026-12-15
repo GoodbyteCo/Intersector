@@ -120,12 +120,15 @@ function offerSavedPage(input: HTMLInputElement, source: string) {
 	const controls = document.createElement('div')
 	controls.className = 'saved'
 	const path = new URL(source).pathname.slice(1, -1)
+	const link = linkTo(source, path)
+	// Browsers can ignore download on cross-origin links. Keep the new-tab fallback.
+	link.download = path.replace('/', '-') + '.html'
 	const instructions = document.createElement('p')
 	instructions.id = 'save-help-' + ++nextPickerId
 	instructions.append(
-		'Letterboxd blocked automatic loading. ',
-		linkTo(source, 'Open ' + path),
-		' and save the page as HTML.',
+		'Letterboxd blocked automatic loading. Save ',
+		link,
+		' as HTML. In Chrome, Alt-click the link (Option-click on Mac). If the page opens, use Save Page As.',
 	)
 	const picker = document.createElement('input')
 	picker.type = 'file'
