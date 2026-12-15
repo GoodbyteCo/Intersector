@@ -12,6 +12,10 @@ export const maxLists = 6
 export const maxPages = 500
 export const inputHint = 'Use a username, username/list-name, actor/name, director/name or a public Letterboxd link.'
 
+export function filmographyRole(source: string) {
+	return source.match(/^https:\/\/letterboxd\.com\/(actor|director)\/[a-z0-9_-]+\/$/)?.[1]
+}
+
 function inputPath(raw: string) {
 	return raw
 		.replace(/^https?:\/\//i, '')

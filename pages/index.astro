@@ -357,7 +357,7 @@ const examples = ['holopollock', 'qjack']
 	.field:has([aria-invalid='true']) {
 		box-shadow: 0 0 0 2px #ff9d82;
 	}
-	input {
+	.field input {
 		background: none;
 		min-width: 0;
 		flex: 1;
@@ -483,6 +483,28 @@ const examples = ['holopollock', 'qjack']
 		margin-top: 0.75rem;
 		color: #ffb195;
 		line-height: 1.4;
+	}
+	.saved {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px 16px;
+		margin-top: 8px;
+		overflow-wrap: anywhere;
+	}
+	.saved input {
+		min-width: 0;
+		max-width: 100%;
+	}
+	.saved input::file-selector-button {
+		background: var(--paper);
+		color: var(--ink);
+		border: 0;
+		border-radius: 5px;
+		padding: 10px 14px;
+		font: inherit;
+		font-weight: 700;
+		cursor: pointer;
 	}
 	#help {
 		position: absolute;

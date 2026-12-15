@@ -4,6 +4,7 @@ import {
 	filmURL,
 	inputHint,
 	intersection,
+	filmographyRole,
 	listURL,
 	maxLists,
 	type Film,
@@ -32,8 +33,9 @@ help.addEventListener('click', (event) => {
 	if (event.target === help && !help.matches(':hover')) help.close()
 })
 
-const inputs = () => Array.from(lists.querySelectorAll('input'))
+const inputs = () => Array.from(lists.querySelectorAll<HTMLInputElement>('.field input'))
 const errorFor = (input: HTMLInputElement) => input.closest('.entry')!.querySelector('.error')!
+const savedFor = (input: HTMLInputElement) => input.closest('.entry')!.querySelector('.saved')
 function resetError(input: HTMLInputElement) {
 	input.removeAttribute('aria-invalid')
 	errorFor(input).textContent = ''
@@ -69,13 +71,17 @@ function labelFields() {
 	})
 }
 lists.addEventListener('input', (event) => {
-	resetError(event.target as HTMLInputElement)
+	const field = event.target as HTMLInputElement
+	const input = field.closest('.entry')!.querySelector<HTMLInputElement>('.field input')!
+	if (field === input) savedFor(input)?.remove()
+	resetError(input)
 	status.textContent = ''
 })
 add.addEventListener('click', () => {
 	if (inputs().length >= maxLists) return
 	status.textContent = ''
 	const field = lists.firstElementChild!.cloneNode(true) as HTMLElement
+	field.querySelector('.saved')?.remove()
 	const input = field.querySelector('input')!
 	resetError(input)
 	input.value = ''
@@ -95,6 +101,7 @@ lists.addEventListener('click', (event) => {
 		labelFields()
 		focusList(all[all.indexOf(input) + 1] || all[all.length - 2])
 	} else {
+		savedFor(input)?.remove()
 		resetError(input)
 		input.value = ''
 		focusList(input)
@@ -103,11 +110,45 @@ lists.addEventListener('click', (event) => {
 
 type Source = Pick<FilmPage, 'name' | 'source' | 'films'>
 
-async function readList(source: string, signal: AbortSignal, report: (count: number, pages: number) => void) {
+function offerSavedPage(input: HTMLInputElement, source: string) {
+	const entry = input.closest('.entry')!
+	input.setAttribute('aria-invalid', 'true')
+	errorFor(input).textContent =
+		'Letterboxd denied access. Open the filmography, save the page as HTML, choose the file here and press Combine. The file stays on your device.'
+	if (savedFor(input)) return
+	const controls = document.createElement('div')
+	controls.className = 'saved'
+	const path = new URL(source).pathname.slice(1, -1)
+	const picker = document.createElement('input')
+	picker.type = 'file'
+	picker.accept = '.html,.htm'
+	picker.setAttribute('aria-label', 'Choose saved HTML for ' + path)
+	controls.append(linkTo(source, 'Open ' + path), picker)
+	entry.append(controls)
+}
+
+async function readList(
+	source: string,
+	signal: AbortSignal,
+	report: (count: number, pages: number) => void,
+	file?: File,
+) {
+	if (file && filmographyRole(source)) {
+		if (!/\.html?$/i.test(file.name) || file.size > 8 * 1024 * 1024) {
+			throw new Error('Choose an HTML file no larger than 8 MB.')
+		}
+		const {parseSavedFilmography} = await import('./saved-filmography')
+		const html = await file.text()
+		signal.throwIfAborted()
+		const saved = parseSavedFilmography(html, source)
+		report(1, 1)
+		return saved
+	}
 	const list: Source = {source, name: '', films: []}
 	for (let page = 1; ; page++) {
 		const params = new URLSearchParams({source: list.source, page: String(page)})
 		const response = await fetch('/api/films?' + params, {signal})
+		if (response.status === 403 && filmographyRole(source)) return null
 		const data: FilmPage & {error?: string} = await response.json()
 		if (!response.ok) throw new Error(data.error || 'Could not load the list. Try again later.')
 		list.source = data.source
@@ -137,9 +178,12 @@ form.addEventListener('submit', async (event) => {
 	status.textContent = ''
 	const all = inputs()
 	const urls: string[] = []
+	const files = new Map<string, File>()
 	for (const input of all) {
 		const url = listURL(input.value)
 		if (!url) return invalid(input, input.value.trim() ? inputHint : 'Enter a username, link or shortcut.')
+		const file = savedFor(input)?.querySelector('input')?.files?.[0]
+		if (file) files.set(url, file)
 		urls.push(url)
 	}
 
@@ -152,20 +196,25 @@ form.addEventListener('submit', async (event) => {
 		status.textContent = 'Reading lists…'
 	}, 300)
 	const totals = new Map(urls.map((url) => [url, {count: 0, pages: 1}]))
-	const jobs = new Map<string, Promise<Source>>()
+	const jobs = new Map<string, Promise<Source | null>>()
 	let failed: HTMLInputElement | undefined
 	try {
 		const loaded = await Promise.all(
 			urls.map((url, index) => {
 				const cached = jobs.get(url)
 				if (cached) return cached
-				const job = readList(url, controller.signal, (count, pages) => {
-					totals.set(url, {count, pages})
-					const counts = Array.from(totals.values())
-					const done = counts.reduce((sum, item) => sum + item.count, 0)
-					const total = counts.reduce((sum, item) => sum + item.pages, 0)
-					pageCount.textContent = ' ' + done + ' of ' + total + ' pages'
-				}).catch((cause) => {
+				const job = readList(
+					url,
+					controller.signal,
+					(count, pages) => {
+						totals.set(url, {count, pages})
+						const counts = Array.from(totals.values())
+						const done = counts.reduce((sum, item) => sum + item.count, 0)
+						const total = counts.reduce((sum, item) => sum + item.pages, 0)
+						pageCount.textContent = ' ' + done + ' of ' + total + ' pages'
+					},
+					files.get(url),
+				).catch((cause) => {
 					failed ??= all[index]
 					throw cause
 				})
@@ -174,6 +223,15 @@ form.addEventListener('submit', async (event) => {
 			}),
 		)
 		if (!controller.signal.aborted) {
+			if (!loaded.every((list) => list !== null)) {
+				fields.disabled = false
+				status.textContent = ''
+				loaded.forEach((list, i) => {
+					if (!list) offerSavedPage(all[i], urls[i])
+				})
+				focusList(all[loaded.indexOf(null)])
+				return
+			}
 			const names = loaded.map((list, i) => (urls[i].startsWith('https://boxd.it/') ? list.source : all[i].value))
 			filename = csvFilename(names)
 			showResults(loaded)

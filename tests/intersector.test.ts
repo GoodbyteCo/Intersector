@@ -34,8 +34,8 @@ test('accepts actor and director shortcuts and full filmography links', () => {
 
 test('compares the same person’s acting and directing credits as distinct sources', async () => {
 	const request: typeof fetch = async (url) => {
-		const acting = String(url) === letterboxd + '/actor/miranda-july/popular/'
-		if (!acting) assert.equal(url, letterboxd + '/director/miranda-july/popular/')
+		const acting = String(url) === letterboxd + '/actor/miranda-july/'
+		if (!acting) assert.equal(url, letterboxd + '/director/miranda-july/')
 		return new Response(`
 			<meta property="og:title" content="Films ${acting ? 'starring' : 'directed by'} Miranda July">
 			<div class="poster-grid"><ul class="grid">
