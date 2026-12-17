@@ -1,0 +1,31 @@
+---
+import Base from '../lib/base.astro'
+import Logo from '../lib/logo.astro'
+---
+
+<Base>
+	<main>
+		<Logo />
+		<p>Get the overlap between Letterboxd lists.</p>
+	</main>
+</Base>
+<style>
+	main :global(*) {
+		animation: none !important;
+	}
+
+	main {
+		transform-origin: top;
+		scale: 1.5;
+	}
+
+	p {
+		font-size: 18px;
+		font-weight: 400;
+		scale: 1.6;
+		z-index: 9;
+		opacity: 1;
+		margin-top: -180px;
+		filter: drop-shadow(0 0 10px lab(0% 0 0 / 40%));
+	}
+</style>
