@@ -4,6 +4,6 @@
 	"exclude": ["dist", ".vercel"],
 	"compilerOptions": {
 		"allowImportingTsExtensions": true,
-		"types": ["node"]
+		"types": ["node", "bun"]
 	}
 }
