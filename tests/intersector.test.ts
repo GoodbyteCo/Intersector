@@ -100,6 +100,28 @@ test('reads just the list grid with old and new poster markup, preserving distin
 	])
 })
 
+test('keeps the original title and page shape for comparisons and CSV export', () => {
+	const grid = `<ul class="poster-list"><li>
+		<div data-item-slug="moon" data-item-name="Moon (2009)" data-item-full-display-name="Moon (2009) as Sam"></div>
+	</li></ul><link rel="next" href="page/4/">`
+	assert.deepEqual(parsePage(grid, list, 3), {
+		source: list,
+		name: list,
+		films: [{slug: 'moon', title: 'Moon', year: '2009'}],
+		next: true,
+		pages: 4,
+	})
+})
+
+test('rejects ambiguous empty grids, incomplete comparisons and oversized lists', () => {
+	assert.throws(() => parsePage('<div class="poster-grid"></div>', list, 1), /No films/)
+	assert.throws(() => parsePage('<body>List is empty</body>', list, 2), /No films/)
+	assert.throws(() => parsePage(html + '<span class="paginate-current">1</span>', list, 2), /changed/)
+	assert.throws(() => parsePage(html, list, maxPages), /too large/)
+	const tooMany = `<li class="paginate-page"><a>${maxPages + 1}</a></li>`
+	assert.throws(() => parsePage(tooMany + html, list, 1), /too large/)
+})
+
 test('follows short links and requests the next page of the resolved list', async () => {
 	const calls: string[] = []
 	const request: typeof fetch = async (url, options) => {
@@ -123,6 +145,15 @@ test('does not follow off-site redirects or treat private pages as empty', async
 	)
 	assert.throws(() => parsePage('<html>Unavailable</html>', watchlist, 1), /No films/)
 	assert.deepEqual(parsePage('<body>Watchlist is empty</body>', watchlist, 1).films, [])
+})
+
+test('keeps blocked filmographies distinguishable from throttled requests for the saved-page fallback', async () => {
+	for (const status of [403, 429]) {
+		await assert.rejects(
+			fetchPage('director/miranda-july', 1, async () => new Response(null, {status})),
+			{status},
+		)
+	}
 })
 
 const poster = 'https://a.ltrbxd.com/resized/film-poster/8/1/2/0/1/5/812015-close-0-600-0-900-crop.jpg?v=06927afaf8'
@@ -174,6 +205,14 @@ test('leaves the film available for lookup when the list omits safe poster data'
 
 const moviePage = (image: string) =>
 	'<script type="application/ld+json">' + JSON.stringify({'@type': 'Movie', image}) + '</script>'
+
+test('uses the first supplied Movie image and never substitutes a later poster for an unsafe URL', async () => {
+	const missing = '<script type="application/ld+json">{"@type":"Movie"}</script>'
+	const image = 'https://a.ltrbxd.com/resized/sm/upload/poster.jpg'
+	const lookup = (first: string) => fetchPoster('movie', async () => new Response(first + moviePage(image)))
+	assert.equal(await lookup(missing), image)
+	assert.equal(await lookup(moviePage('https://example.org/resized/poster.jpg')), null)
+})
 
 test('reads the public film page when the poster API is forbidden on Vercel', async () => {
 	const calls: string[] = []

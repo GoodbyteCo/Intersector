@@ -1,4 +1,4 @@
-import {load} from 'cheerio/slim'
+import {parseFilmPage, parseListPage} from '@goodbyteco/letterboxd'
 import {inputHint, letterboxd, listURL, maxPages, type Film, type FilmPage} from './lists.ts'
 
 const userAgent = 'Intersector/1.0 (public Letterboxd list comparison)'
@@ -12,81 +12,27 @@ export class ListError extends Error {
 	}
 }
 
-function posterURL(src?: string): string | null {
-	if (!src) return null
-	const image = URL.parse(src)
-	if (image?.origin !== 'https://a.ltrbxd.com' || image.username || image.password) return null
-	if (!image.pathname.startsWith('/resized/')) return null
+function thumbnail(poster: URL): string {
+	const image = new URL(poster)
 	image.pathname = image.pathname.replace(/-0-600-0-900-crop\.jpg$/, '-0-125-0-187-crop.jpg')
 	return image.href
 }
 
-// LazyPoster grids use empty images. Keep only the data needed to try the
-// standard CDN filename when a match actually comes into view.
-function posterMetadata(raw: string | undefined, slug: string) {
-	if (!raw || slug.startsWith('film:')) return
-	let path
-	try {
-		path = JSON.parse(raw)
-	} catch {
-		return
-	}
-	if (path?.posteredBaseLink !== '/film/' + slug + '/') return
-	if (path.hasDefaultPoster !== true || path.isAdultThemed !== false) return
-	const uid = path.postered?.uid
-	const id = typeof uid === 'string' && uid.match(/^film:([1-9]\d{0,11})$/)?.[1]
-	const version = path.cacheBustingKey
-	if (id && typeof version === 'string' && /^[a-f0-9]{8,32}$/i.test(version)) return {id, version}
-}
-
 export function parsePage(html: string, source: string, page: number): FilmPage {
-	const $ = load(html)
-	const name = $('meta[property="og:title"]').attr('content')?.trim() || source
-	const films: Film[] = []
-	// Exclude posters in comments, the navigation and related lists.
-	const grid = $('ul.poster-list, ol.poster-list, ul.grid, .poster-grid, .film-list')
-	grid.find('[data-item-slug], [data-film-slug], [data-film-link]').each((_, element) => {
-		const item = $(element)
-		const link = item.attr('data-item-link') || item.attr('data-film-link')
-		const slug = item.attr('data-item-slug') || item.attr('data-film-slug') || link?.split('/')[2]
-		if (!slug || !filmSlug.test(slug) || (link && !link.startsWith('/film/'))) return
-		const image = item.find('img').first()
-		const label =
-			item.attr('data-item-name') ||
-			item.attr('data-film-name') ||
-			item.closest('li').attr('title') ||
-			image.attr('alt') ||
-			slug
-		const year = label.match(/ \((\d{4})\)$/)?.[1] || ''
-		const film: Film = {slug, title: year ? label.slice(0, -7) : label, year}
-		const poster =
-			posterURL(image.attr('data-src')) ||
-			posterURL(image.attr('src')) ||
-			posterMetadata(item.attr('data-resolvable-poster-path'), slug)
-		if (poster) film.poster = poster
-		films.push(film)
-	})
-
-	if (!films.length) {
-		const empty =
-			$('.js-watchlist-count').text().trim().startsWith('0 ') ||
-			/\b(?:0 (?:films|titles)|no films|no titles|watchlist is empty|list is empty|hasn’t (?:watched|added))\b/i.test(
-				$('body').text().replace(/\s+/g, ' '),
-			)
-		if (!empty || page !== 1)
-			throw new ListError('No films could be read. Check that the list is public and try again.')
+	const list = parseListPage(html)
+	if (!list.films.length && (!list.empty || page !== 1)) {
+		throw new ListError('No films could be read. Check that the list is public and try again.')
 	}
-
-	const current = Number($('.paginate-current').first().text())
-	if (current && current !== page) throw new ListError('The list changed while loading. Please try again.')
-	const next = !!$('a.next[href], link[rel="next"][href]').length
-	let pages = next ? page + 1 : page
-	$('.paginate-page a').each((_, link) => {
-		const last = Number($(link).text())
-		if (Number.isInteger(last)) pages = Math.max(pages, last)
-	})
+	if (list.current && list.current !== page) throw new ListError('The list changed while loading. Please try again.')
+	const pages = Math.max(list.lastLinkedPage, list.next ? page + 1 : page)
 	if (pages > maxPages) throw new ListError('This list is too large. Try one with up to ' + maxPages + ' pages.')
-	return {source, name, films, next, pages}
+
+	const films = list.films.map(({slug, title, year, poster}) => {
+		const film: Film = {slug, title, year}
+		if (poster) film.poster = poster instanceof URL ? thumbnail(poster) : poster
+		return film
+	})
+	return {source, name: list.name || source, films, next: list.next, pages}
 }
 
 const unavailable = 'List not found or private. Check the link and its visibility on Letterboxd.'
@@ -135,23 +81,9 @@ export async function fetchPage(input: string, page: number, request = fetch): P
 // Letterboxd's thumbnail API rejects requests from Vercel. Film pages publish
 // the actual poster in Movie metadata, while og:image is a landscape preview.
 function posterFromPage(html: string): string | null {
-	const $ = load(html)
-	for (const script of $('script[type="application/ld+json"]')) {
-		const json = $(script)
-			.text()
-			.trim()
-			.replace(/^\/\* <!\[CDATA\[ \*\//, '')
-			.replace(/\/\* \]\]> \*\/$/, '')
-		let movie
-		try {
-			movie = JSON.parse(json)
-		} catch {
-			continue
-		}
-		if (movie?.['@type'] !== 'Movie' || typeof movie.image !== 'string') continue
-		return posterURL(movie.image)
-	}
-	return null
+	const {movies} = parseFilmPage(html)
+	const poster = movies.find((movie) => movie.poster !== undefined)?.poster
+	return poster ? thumbnail(poster) : null
 }
 
 export async function fetchPoster(slug: string, request = fetch): Promise<string | null> {
